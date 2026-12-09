@@ -1,0 +1,47 @@
+<Window x:Class="TaskSetter.Visual.Views.QuickUIPopupWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:views="clr-namespace:TaskSetter.Visual.Views"
+        Title="Quick UI"
+        WindowStyle="None" AllowsTransparency="True" ResizeMode="NoResize" ShowInTaskbar="False" Topmost="True"
+        WindowStartupLocation="Manual"
+        Background="{DynamicResource Fui.Background}"
+        Foreground="{DynamicResource Fui.Text}"
+        FontFamily="{StaticResource Fui.Font}" FontSize="13"
+        PreviewKeyDown="OnPreviewKeyDown" Deactivated="OnDeactivated">
+    <Border BorderBrush="{DynamicResource Fui.Neon}" BorderThickness="1">
+        <Grid>
+            <Rectangle Fill="{DynamicResource Fui.GridPattern}" Opacity="0.06" IsHitTestVisible="False" />
+            <Rectangle Fill="{DynamicResource Fui.ScanLines}" Opacity="0.35" IsHitTestVisible="False" />
+
+            <DockPanel Margin="10,8,10,10">
+                <!-- 상단: 현재 모드 -->
+                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                    <Button x:Name="SettingsButton" DockPanel.Dock="Right" Content="⚙" ToolTip="TaskSetter 설정 열기"
+                            Padding="6,0" Height="22" FontSize="13" Focusable="False" Margin="8,0,0,0"
+                            Click="OnOpenSettings" />
+                    <TextBlock DockPanel.Dock="Right" Text="ESC" Style="{StaticResource Fui.Hint}"
+                               VerticalAlignment="Center" />
+                    <Rectangle Width="4" Height="14" Fill="{DynamicResource Fui.Neon}"
+                               Effect="{DynamicResource Fui.Glow}" Margin="0,0,8,0" />
+                    <TextBlock Text="MODE //" Foreground="{DynamicResource Fui.TextDim}" FontWeight="Bold"
+                               Margin="0,0,6,0" VerticalAlignment="Center" />
+                    <TextBlock x:Name="ModeText" Foreground="{DynamicResource Fui.NeonText}"
+                               Effect="{DynamicResource Fui.GlowSoft}" VerticalAlignment="Center"
+                               TextTrimming="CharacterEllipsis" />
+                </DockPanel>
+
+                <views:QuickSlotPanel x:Name="SlotPanel" />
+            </DockPanel>
+
+            <Path Style="{StaticResource Fui.Corner}" Data="M0,10 L0,0 10,0"
+                  HorizontalAlignment="Left" VerticalAlignment="Top" />
+            <Path Style="{StaticResource Fui.Corner}" Data="M0,0 L10,0 10,10"
+                  HorizontalAlignment="Right" VerticalAlignment="Top" />
+            <Path Style="{StaticResource Fui.Corner}" Data="M0,0 L0,10 10,10"
+                  HorizontalAlignment="Left" VerticalAlignment="Bottom" />
+            <Path Style="{StaticResource Fui.Corner}" Data="M10,0 L10,10 0,10"
+                  HorizontalAlignment="Right" VerticalAlignment="Bottom" />
+        </Grid>
+    </Border>
+</Window>

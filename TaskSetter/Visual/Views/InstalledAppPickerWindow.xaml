@@ -5,9 +5,10 @@
         Width="440" Height="520"
         MinWidth="320" MinHeight="300"
         WindowStartupLocation="CenterOwner"
-        ShowInTaskbar="False">
+        ShowInTaskbar="False"
+        Style="{StaticResource FuiWindow}">
     <Window.Resources>
-        <Style TargetType="Button">
+        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
             <Setter Property="Padding" Value="10,4" />
             <Setter Property="MinWidth" Value="60" />
         </Style>
@@ -15,13 +16,13 @@
 
     <DockPanel Margin="12">
         <!-- 검색 -->
-        <TextBlock DockPanel.Dock="Top" Text="검색" FontWeight="SemiBold" Margin="0,0,0,4" />
+        <TextBlock DockPanel.Dock="Top" Text="검색" Style="{StaticResource Fui.Label}" />
         <TextBox DockPanel.Dock="Top" x:Name="SearchBox" Padding="4,3" Margin="0,0,0,8"
                  TextChanged="OnSearchChanged" PreviewKeyDown="OnSearchKeyDown" />
 
         <!-- 선택 / 취소 -->
         <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
-            <TextBlock x:Name="CountText" Foreground="#888888" VerticalAlignment="Center" />
+            <TextBlock x:Name="CountText" Foreground="{DynamicResource Fui.TextDim}" VerticalAlignment="Center" />
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                 <Button x:Name="SelectButton" Content="선택" IsDefault="True" Margin="0,0,6,0"
                         Click="OnSelect" IsEnabled="False" />
@@ -41,7 +42,7 @@
                                Stretch="Uniform" Margin="0,0,10,0" />
                         <StackPanel VerticalAlignment="Center">
                             <TextBlock Text="{Binding Name}" />
-                            <TextBlock Text="{Binding AppId}" Foreground="#999999" FontSize="11"
+                            <TextBlock Text="{Binding AppId}" Foreground="{DynamicResource Fui.TextDim}" FontSize="11"
                                        TextTrimming="CharacterEllipsis" />
                         </StackPanel>
                     </DockPanel>

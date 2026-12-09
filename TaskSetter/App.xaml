@@ -4,6 +4,10 @@
              xmlns:local="clr-namespace:TaskSetter"
              StartupUri="Visual/Views/QuickSlotSettingsWindow.xaml">
     <Application.Resources>
-         
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="Visual/Styles/FuiTheme.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
     </Application.Resources>
 </Application>

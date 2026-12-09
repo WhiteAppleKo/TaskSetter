@@ -6,18 +6,19 @@
         SizeToContent="Height"
         ResizeMode="NoResize"
         WindowStartupLocation="CenterOwner"
-        ShowInTaskbar="False">
+        ShowInTaskbar="False"
+        Style="{StaticResource FuiWindow}">
     <Window.Resources>
-        <Style TargetType="Button">
+        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
             <Setter Property="Padding" Value="10,4" />
             <Setter Property="Margin" Value="0,0,6,6" />
             <Setter Property="MinWidth" Value="60" />
         </Style>
-        <Style x:Key="Label" TargetType="TextBlock">
-            <Setter Property="FontWeight" Value="SemiBold" />
+        <Style x:Key="Label" TargetType="TextBlock" BasedOn="{StaticResource Fui.Label}">
+            
             <Setter Property="Margin" Value="0,0,0,4" />
         </Style>
-        <Style TargetType="TextBox">
+        <Style TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
             <Setter Property="Padding" Value="4,3" />
             <Setter Property="Margin" Value="0,0,0,12" />
         </Style>
@@ -28,10 +29,10 @@
         <TextBlock Style="{StaticResource Label}" Text="아이콘" />
         <DockPanel Margin="0,0,0,12">
             <Border DockPanel.Dock="Left" Width="72" Height="72"
-                    BorderBrush="#CCCCCC" BorderThickness="1" Background="#F5F5F5" CornerRadius="4">
+                    BorderBrush="{DynamicResource Fui.NeonDim}" BorderThickness="1" Background="{DynamicResource Fui.Panel}">
                 <Grid>
                     <Image x:Name="IconImage" Stretch="Uniform" Margin="6" />
-                    <TextBlock x:Name="IconPlaceholder" Text="없음" Foreground="#999999"
+                    <TextBlock x:Name="IconPlaceholder" Text="NO ICON" Foreground="{DynamicResource Fui.TextDim}"
                                HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </Grid>
             </Border>
@@ -41,7 +42,7 @@
                     <Button x:Name="IconEmbedButton" Content="이미지 직접 삽입" Click="OnPickIconEmbed" />
                     <Button x:Name="IconClearButton" Content="제거" Click="OnClearIcon" />
                 </WrapPanel>
-                <TextBlock x:Name="IconInfoText" Foreground="#666666" TextWrapping="Wrap" />
+                <TextBlock x:Name="IconInfoText" Foreground="{DynamicResource Fui.TextDim}" TextWrapping="Wrap" />
             </StackPanel>
         </DockPanel>
 
@@ -67,7 +68,7 @@
         </DockPanel>
 
         <!-- 검사 오류 -->
-        <TextBlock x:Name="ErrorText" Foreground="#C62828" TextWrapping="Wrap" Margin="0,0,0,8"
+        <TextBlock x:Name="ErrorText" Foreground="{DynamicResource Fui.Warning}" TextWrapping="Wrap" Margin="0,0,0,8"
                    Visibility="Collapsed" />
 
         <!-- 저장 / 취소 -->
