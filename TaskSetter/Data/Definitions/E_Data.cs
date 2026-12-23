@@ -11,4 +11,5 @@ public enum E_Data
     E_CategoryData,
     E_ProgramCategoryData,
     E_WindowSizeData,
+    E_AppSettingData,
 }

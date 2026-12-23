@@ -25,18 +25,20 @@ namespace TaskSetter.Visual.Views;
 /// <item>슬롯 배치(QuickSlotLayoutData): 리스트/격자와 한 화면 칸 수. 모든 모드에 공통.</item>
 /// <item>금지 프로그램 경고(WarningData): 다시 알림 주기. 감시는 IBlockedProgramWatcher가 한다.</item>
 /// <item>프로그램 분류(ProgramCategoryData): 프로그램 선택 창에서 만들고 붙이며, 저장 버튼으로 함께 저장한다.</item>
+/// <item>닫기 버튼(AppSettingData.HideToTray): X를 누르면 트레이로 숨길지, 종료할지 물을지. 바꾸면 바로 저장한다.</item>
 /// <item>테마 색상(ThemeData): 저장된 테마를 드롭다운으로 고르고, 편집하기·새로 추가하기는 테마 컬러 창에서 한다.</item>
 /// </list>
 /// 버튼 등 유저 조작은 모두 인터페이스(IQuickSlotEditor, IModeSwitcher, IModeEditor, IMacroRunner,
-/// ILayoutSettings, IGlobalHotkey, IQuickUIPopup, IThemeSettings, IProgramCategories, IUpdateChecker)의 public 메서드로만 처리한다.
+/// ILayoutSettings, IGlobalHotkey, IQuickUIPopup, IThemeSettings, IProgramCategories, IAppSettings, IUpdateChecker)의 public 메서드로만 처리한다.
 /// 모드·단축키·배치·분류는 시작할 때 Data\Storage에서 읽고, 저장 버튼(ISettingsSaver)을 눌러야 저장된다.
 /// 테마는 IThemeSettings가 따로 저장한다.
 /// </summary>
 public partial class QuickSlotSettingsWindow : Window, ISettingsOpener
 {
-    /// <summary>저장된 테마를 읽어 바로 반영한다. 창을 그리기 전에 색이 정해지도록 맨 먼저 만든다.</summary>
-    private readonly IThemeSettings _theme = new ThemeSettings(new JsonThemeStorage(), new ThemeResourceApplier());
+    /// <summary>앱 전체 설정. 용도별 설정 데이터(단축키·배치·경고·분류·창 크기·테마)를 모두 가진다.</summary>
+    private readonly IAppSettings _appSettings;
 
+    private readonly IThemeSettings _theme;
     private readonly IProgramCategories _categories;
     private readonly IQuickSlotEditor _slotEditor;
     private readonly IMacroRunner _runner = new ShortcutMacroRunner();
@@ -54,11 +56,11 @@ public partial class QuickSlotSettingsWindow : Window, ISettingsOpener
     /// <summary>알림 영역 아이콘. X로 창을 닫아도 앱은 여기에 남는다.</summary>
     private readonly TrayIcon _tray;
 
-    /// <summary>트레이 메뉴의 "종료"(또는 Windows 로그오프)로 정말 끄는 중이면 true. 아니면 X는 창만 숨긴다.</summary>
+    /// <summary>정말 끄는 중(종료를 골랐거나 Windows 로그오프)이면 true. 이때는 닫기를 막지 않는다.</summary>
     private bool _exiting;
 
-    /// <summary>Windows가 로그오프·종료 중이면 true. 이때는 저장할지 묻지 않는다.</summary>
-    private bool _sessionEnding;
+    /// <summary>종료할지 묻는 창(종료 확인·저장 확인)이 떠 있으면 true. 겹쳐 묻지 않는다.</summary>
+    private bool _askingExit;
 
     /// <summary>저장하지 않은 변경이 있는지 주기적으로 확인해 표시한다.</summary>
     private readonly DispatcherTimer _saveStateTimer = new() { Interval = TimeSpan.FromMilliseconds(400) };
@@ -74,21 +76,27 @@ public partial class QuickSlotSettingsWindow : Window, ISettingsOpener
 
     public QuickSlotSettingsWindow()
     {
+        // 저장된 설정을 읽는다. 없으면 기본값(모드는 테스트용 기본 모드).
+        var storage = new JsonAppDataStorage();
+        _appSettings = new AppSettings(storage);
+        var settings = _appSettings.Data;
+
+        // 창을 그리기 전에 테마 색과 창 크기가 정해지도록 먼저 만든다.
+        _theme = new ThemeSettings(new JsonThemeStorage(), new ThemeResourceApplier(), settings.Theme);
+        WindowSizeKeeper.Use(new WindowSizes(new JsonWindowSizeStorage(), settings.WindowSizes));
+
         InitializeComponent();
         WindowSizeKeeper.Attach(this, "Settings"); // 지난번 크기로 연다
 
-        // 저장된 설정을 읽는다. 없으면 기본값(모드는 테스트용 기본 모드).
-        var storage = new JsonAppDataStorage();
         var savedModes = storage.LoadModes();
         _switcher = savedModes is { } saved
             ? new ModeSwitcher(saved.Modes, _runner, saved.CurrentIndex)
             : new ModeSwitcher(CreateTestModes(), _runner);
-        _layoutSettings = new LayoutSettings(storage.LoadLayout() ?? new QuickSlotLayoutData());
-        _globalHotkey = new GlobalHotkey(storage.LoadHotkey() ?? new HotkeyData());
-        _blockedWatcher = new BlockedProgramWatcher(_switcher, storage.LoadWarning() ?? new WarningData());
-        _categories = new ProgramCategories(storage.LoadCategories() ?? new ProgramCategoryData());
-        _saver = new SettingsSaver(storage, _switcher, _globalHotkey, _layoutSettings, _blockedWatcher.Warning,
-            _categories);
+        _layoutSettings = new LayoutSettings(settings.Layout);
+        _globalHotkey = new GlobalHotkey(settings.Hotkey);
+        _blockedWatcher = new BlockedProgramWatcher(_switcher, settings.Warning);
+        _categories = new ProgramCategories(settings.Categories);
+        _saver = new SettingsSaver(storage, _switcher, settings);
 
         // 프로그램 선택 창은 분류로 목록을 거른다.
         IFileSelector fileSelector = new WpfFileSelector(new ShellInstalledAppProvider(), _categories);
@@ -103,7 +111,7 @@ public partial class QuickSlotSettingsWindow : Window, ISettingsOpener
         Closing += OnClosing;
         Closed += OnClosed;
         _tray = new TrayIcon(OpenSettings, ExitApp, _theme.Theme.NeonColor);
-        Application.Current.SessionEnding += (_, _) => _exiting = _sessionEnding = true;
+        Application.Current.SessionEnding += (_, _) => _exiting = true;
         _saveStateTimer.Tick += (_, _) => RefreshSaveState();
         _saveStateTimer.Start();
 
@@ -126,6 +134,7 @@ public partial class QuickSlotSettingsWindow : Window, ISettingsOpener
         ContentRendered += (_, _) => StartWatcher();
 
         // 작업 관리자 등에서 시작 프로그램을 바꿨을 수 있으므로 창을 볼 때마다 다시 읽는다.
+        RefreshHideToTray();
         RefreshStartup();
         Activated += (_, _) => RefreshStartup();
 
@@ -182,6 +191,26 @@ public partial class QuickSlotSettingsWindow : Window, ISettingsOpener
             : enable ? "시작 프로그램에 등록했습니다. Windows에 로그인하면 트레이에서 실행됩니다." : "시작 프로그램에서 뺐습니다.";
     }
 
+    // ── 닫기 버튼 ─────────────────────────────
+
+    private void RefreshHideToTray()
+    {
+        var hide = _appSettings.Data.HideToTray;
+        HideToTrayToggle.IsChecked = hide;
+        HideToTrayToggle.Content = hide ? "트레이로 숨기기: 켜짐" : "트레이로 숨기기: 꺼짐";
+    }
+
+    private void OnHideToTrayToggle(object sender, RoutedEventArgs e) => SetHideToTray(HideToTrayToggle.IsChecked == true);
+
+    private void SetHideToTray(bool hide)
+    {
+        var saved = _appSettings.SetHideToTray(hide);
+        RefreshHideToTray();
+        StatusText.Text = !saved
+            ? "바꿨지만 파일에 저장하지 못했습니다. 앱을 다시 켜면 이전 값으로 돌아갑니다."
+            : hide ? "X를 누르면 트레이로 숨깁니다." : "X를 누르면 종료할지 묻습니다.";
+    }
+
     private void RefreshRepeatMinutes() => RepeatMinutesText.Text = $"{_blockedWatcher.Warning.RepeatMinutes}분";
 
     // ── 설정 저장 ─────────────────────────────
@@ -207,37 +236,92 @@ public partial class QuickSlotSettingsWindow : Window, ISettingsOpener
     }
 
     /// <summary>
-    /// X 버튼(Alt+F4)은 창만 숨기고 앱은 알림 영역 아이콘으로 남는다(단축키·감시는 계속 동작).
-    /// 트레이 메뉴의 "종료"로 끌 때만 정말 닫는다. 이때 저장하지 않은 변경이 있으면 저장할지 묻고, 취소하면 끄지 않는다.
+    /// X 버튼(Alt+F4). 트레이로 숨기기가 켜져 있으면 창만 숨기고 앱은 알림 영역 아이콘으로 남는다(단축키·감시는 계속 동작).
+    /// 꺼져 있으면 종료할지 묻는다. 닫히는 중인 창에서는 다른 창을 띄우거나 다시 보일 수 없으므로, 닫기를 취소한 뒤에 묻는다.
     /// </summary>
     private void OnClosing(object? sender, System.ComponentModel.CancelEventArgs e)
     {
-        if (!_exiting)
-        {
-            e.Cancel = true;
-            Hide();
-            _tray.ShowHiddenHintOnce();
+        if (_exiting)
             return;
+
+        e.Cancel = true;
+        if (_appSettings.Data.HideToTray)
+            HideToTray();
+        else
+            Dispatcher.BeginInvoke(AskExit);
+    }
+
+    private void HideToTray()
+    {
+        Hide();
+        _tray.ShowHiddenHintOnce();
+    }
+
+    /// <summary>종료할지 묻고 고른 대로 한다: 종료 / 취소 / 트레이로 숨기기를 켜고 숨기기.</summary>
+    private void AskExit()
+    {
+        if (_askingExit || _exiting)
+            return;
+
+        OpenSettings(); // 최소화된 채 닫아도 무엇을 묻는지 보이게 한다.
+        ExitConfirmWindow.Answer answer;
+        _askingExit = true;
+        try
+        {
+            answer = ExitConfirmWindow.Ask(this);
+        }
+        finally
+        {
+            _askingExit = false;
         }
 
-        if (_sessionEnding || !_saver.HasUnsavedChanges)
-            return;
-
-        OpenSettings(); // 숨겨져 있어도 무엇을 묻는지 보이게 한다.
-        var answer = MessageBox.Show(this, "저장하지 않은 설정 변경이 있습니다. 저장하고 끌까요?",
-            "종료", MessageBoxButton.YesNoCancel, MessageBoxImage.Question);
-        if (answer == MessageBoxResult.Cancel || (answer == MessageBoxResult.Yes && !SaveSettings()))
+        switch (answer)
         {
-            e.Cancel = true;
-            _exiting = false;
+            case ExitConfirmWindow.Answer.Exit:
+                ExitApp();
+                break;
+            case ExitConfirmWindow.Answer.HideToTray:
+                SetHideToTray(true);
+                HideToTray();
+                break;
         }
     }
 
-    /// <summary>트레이 메뉴의 "종료": 앱을 끈다.</summary>
+    /// <summary>앱을 끈다(트레이 메뉴의 "종료", 종료 확인 창의 "종료"). 저장하지 않은 변경이 있으면 먼저 묻고, 취소하면 끄지 않는다.</summary>
     private void ExitApp()
     {
+        if (_askingExit)
+        {
+            Activate(); // 이미 묻고 있으면 그 창에서 고르게 한다.
+            return;
+        }
+
+        if (_exiting || !ConfirmUnsavedChanges())
+            return;
+
         _exiting = true;
         Close();
+    }
+
+    /// <summary>저장하지 않은 변경이 있으면 저장할지 묻는다.</summary>
+    /// <returns>계속 꺼도 되면 true. 취소했거나 저장에 실패하면 false.</returns>
+    private bool ConfirmUnsavedChanges()
+    {
+        if (!_saver.HasUnsavedChanges)
+            return true;
+
+        OpenSettings(); // 숨겨져 있어도 무엇을 묻는지 보이게 한다.
+        _askingExit = true;
+        try
+        {
+            var answer = MessageBox.Show(this, "저장하지 않은 설정 변경이 있습니다. 저장하고 끌까요?",
+                "종료", MessageBoxButton.YesNoCancel, MessageBoxImage.Question);
+            return answer == MessageBoxResult.No || (answer == MessageBoxResult.Yes && SaveSettings());
+        }
+        finally
+        {
+            _askingExit = false;
+        }
     }
 
     private QuickSlotLayoutData Layout => _layoutSettings.Layout;

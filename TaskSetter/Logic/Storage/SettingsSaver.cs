@@ -1,7 +1,6 @@
 using TaskSetter.Data.Definitions;
 using TaskSetter.Data.Storage;
 using TaskSetter.Logic.Mode;
-using TaskSetter.Logic.QuickUI;
 
 namespace TaskSetter.Logic.Storage;
 
@@ -13,22 +12,15 @@ public class SettingsSaver : ISettingsSaver
 {
     private readonly IAppDataStorage _storage;
     private readonly IModeSwitcher _modes;
-    private readonly IGlobalHotkey _hotkey;
-    private readonly ILayoutSettings _layout;
-    private readonly WarningData _warning;
-    private readonly IProgramCategories _categories;
+    private readonly AppSettingData _settings;
     private string _saved;
 
     /// <summary>만든 시점의 설정(불러온 설정)을 저장된 상태로 본다.</summary>
-    public SettingsSaver(IAppDataStorage storage, IModeSwitcher modes, IGlobalHotkey hotkey, ILayoutSettings layout,
-        WarningData warning, IProgramCategories categories)
+    public SettingsSaver(IAppDataStorage storage, IModeSwitcher modes, AppSettingData settings)
     {
-        _warning = warning;
-        _categories = categories;
         _storage = storage;
         _modes = modes;
-        _hotkey = hotkey;
-        _layout = layout;
+        _settings = settings;
         _saved = _storage.Describe(Current);
     }
 
@@ -46,5 +38,5 @@ public class SettingsSaver : ISettingsSaver
         return true;
     }
 
-    private AppData Current => new(_modes.Modes, _modes.Current, _hotkey.Hotkey, _layout.Layout, _warning, _categories.Data);
+    private AppData Current => new(_modes.Modes, _modes.Current, _settings);
 }

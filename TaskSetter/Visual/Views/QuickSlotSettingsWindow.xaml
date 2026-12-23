@@ -125,6 +125,15 @@
 
                     <Rectangle Height="1" Fill="{DynamicResource Fui.NeonDim}" Margin="0,16,0,12" />
 
+                    <!-- 닫기 버튼 -->
+                    <TextBlock Style="{StaticResource Fui.Label}" Text="// CLOSE BUTTON" Margin="0,0,0,10" />
+                    <ToggleButton x:Name="HideToTrayToggle" Style="{StaticResource Fui.Toggle}" Click="OnHideToTrayToggle"
+                                  ToolTip="설정 창의 X를 눌렀을 때 트레이로 숨길지 정합니다. 바로 저장됩니다." />
+                    <TextBlock Style="{StaticResource Fui.Hint}" TextWrapping="Wrap" Margin="0,6,0,0"
+                               Text="켜 두면 X를 눌러도 트레이에서 계속 실행됩니다. 끄면 X를 누를 때 종료할지 묻습니다. 저장 버튼과 상관없이 바로 저장됩니다." />
+
+                    <Rectangle Height="1" Fill="{DynamicResource Fui.NeonDim}" Margin="0,16,0,12" />
+
                     <!-- 슬롯 배치 -->
                     <TextBlock Style="{StaticResource Fui.Label}" Text="// SLOT LAYOUT" Margin="0,0,0,10" />
 

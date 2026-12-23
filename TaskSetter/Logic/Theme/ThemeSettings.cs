@@ -12,19 +12,20 @@ public class ThemeSettings : IThemeSettings
     private readonly List<ThemeData> _themes;
 
     /// <summary>저장된 테마 목록을 읽어(없으면 "기본" 테마 하나) 고른 테마를 바로 화면에 반영한다.</summary>
-    public ThemeSettings(IThemeStorage storage, IThemeApplier applier)
+    /// <param name="theme">지금 화면에 쓰는 테마를 담을 객체(AppSettingData.Theme). 없으면 새로 만든다.</param>
+    public ThemeSettings(IThemeStorage storage, IThemeApplier applier, ThemeData? theme = null)
     {
         _storage = storage;
         _applier = applier;
 
         var loaded = storage.Load();
         _themes = loaded?.Themes ?? [new ThemeData()];
-        foreach (var theme in _themes)
-            theme.BackgroundColor = WithOpacity(theme.BackgroundColor, theme.BackgroundColor.A / 255.0);
+        foreach (var item in _themes)
+            item.BackgroundColor = WithOpacity(item.BackgroundColor, item.BackgroundColor.A / 255.0);
 
         Selected = _themes.FirstOrDefault(t => t.Name == loaded?.Selected) ?? _themes[0];
-        Theme = Copy(Selected);
-        Apply();
+        Theme = theme ?? new ThemeData();
+        CopyInto(Selected, Theme);
     }
 
     public IReadOnlyList<ThemeData> Themes => _themes;

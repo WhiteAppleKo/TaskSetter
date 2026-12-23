@@ -2,7 +2,7 @@ namespace TaskSetter.Logic.Storage;
 
 /// <summary>
 /// 모드·단축키·슬롯 배치·금지 프로그램 경고 주기·프로그램 분류를 저장 버튼으로 저장한다. 바꾸기만 하고 저장하지 않으면 앱을 끌 때 사라진다.
-/// 테마는 IThemeSettings가 따로 저장한다.
+/// 테마는 IThemeSettings가, 앱 공통 설정(트레이로 숨기기)은 IAppSettings가 따로 저장한다.
 /// </summary>
 public interface ISettingsSaver
 {

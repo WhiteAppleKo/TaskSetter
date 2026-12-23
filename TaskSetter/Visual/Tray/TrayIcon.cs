@@ -10,7 +10,7 @@ namespace TaskSetter.Visual.Tray;
 /// <summary>
 /// 작업 표시줄 오른쪽 알림 영역(숨겨진 아이콘)의 TaskSetter 아이콘.
 /// 아이콘을 누르면 설정 창을 열고, 우클릭 메뉴에서 설정 열기·종료를 고른다.
-/// 설정 창을 X로 닫아도 앱은 꺼지지 않고 이 아이콘으로 남는다. 앱을 끄는 것은 "종료"뿐이다.
+/// 트레이로 숨기기가 켜져 있으면 설정 창을 X로 닫아도 앱은 꺼지지 않고 이 아이콘으로 남는다. "종료"는 늘 앱을 끈다.
 /// </summary>
 public sealed class TrayIcon : IDisposable
 {

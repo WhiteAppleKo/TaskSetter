@@ -16,14 +16,15 @@ namespace TaskSetter.Data.Storage;
 /// Data\Storage\Layout\layout.json  슬롯 배치
 /// Data\Storage\Warning\warning.json 금지 프로그램 경고 주기
 /// Data\Storage\Category\categories.json 프로그램 분류(분류마다 프로그램 목록)
+/// Data\Storage\App\app.json        앱 공통 설정(트레이로 숨기기). 바꾸면 바로 저장한다
 /// Data\Storage\Icon\{해시}.png     직접 삽입한 아이콘 이미지(줄인 것)
 /// </code>
 /// </summary>
 public class JsonAppDataStorage : IAppDataStorage
 {
-    private const string ModeFolder = "Mode", HotkeyFolder = "Hotkey", LayoutFolder = "Layout", IconFolder = "Icon", WarningFolder = "Warning", CategoryFolder = "Category";
+    private const string ModeFolder = "Mode", HotkeyFolder = "Hotkey", LayoutFolder = "Layout", IconFolder = "Icon", WarningFolder = "Warning", CategoryFolder = "Category", AppFolder = "App";
     private const string ModeFileName = "modes.json", HotkeyFileName = "hotkey.json", LayoutFileName = "layout.json", WarningFileName = "warning.json",
-        CategoryFileName = "categories.json";
+        CategoryFileName = "categories.json", AppFileName = "app.json";
 
     private static readonly JsonSerializerOptions Options = new()
     {
@@ -61,7 +62,17 @@ public class JsonAppDataStorage : IAppDataStorage
         return (modes, Math.Clamp(file.Current, 0, modes.Count - 1));
     }
 
-    public HotkeyData? LoadHotkey()
+    public AppSettingData LoadSettings() => new()
+    {
+        HideToTray = Read<AppFile>(PathOf(AppFolder, AppFileName))?.HideToTray ?? true,
+        Hotkey = LoadHotkey() ?? new HotkeyData(),
+        Layout = LoadLayout() ?? new QuickSlotLayoutData(),
+        Warning = LoadWarning() ?? new WarningData(),
+        Categories = LoadCategories() ?? new ProgramCategoryData(),
+        WindowSizes = new JsonWindowSizeStorage(PathOf("Window", "window.json")).Load() ?? new WindowSizeData(),
+    };
+
+    private HotkeyData? LoadHotkey()
     {
         var file = Read<HotkeyFile>(PathOf(HotkeyFolder, HotkeyFileName));
         if (file == null)
@@ -76,7 +87,7 @@ public class JsonAppDataStorage : IAppDataStorage
         return hotkey;
     }
 
-    public QuickSlotLayoutData? LoadLayout()
+    private QuickSlotLayoutData? LoadLayout()
     {
         var file = Read<LayoutFile>(PathOf(LayoutFolder, LayoutFileName));
         if (file == null)
@@ -92,13 +103,13 @@ public class JsonAppDataStorage : IAppDataStorage
         };
     }
 
-    public WarningData? LoadWarning()
+    private WarningData? LoadWarning()
     {
         var file = Read<WarningFile>(PathOf(WarningFolder, WarningFileName));
         return file == null ? null : new WarningData { RepeatMinutes = file.RepeatMinutes };
     }
 
-    public ProgramCategoryData? LoadCategories()
+    private ProgramCategoryData? LoadCategories()
     {
         var file = Read<CategoryFile>(PathOf(CategoryFolder, CategoryFileName));
         if (file == null)
@@ -209,6 +220,20 @@ public class JsonAppDataStorage : IAppDataStorage
         }
     }
 
+    public bool SaveAppSetting(AppSettingData settings)
+    {
+        try
+        {
+            Write(PathOf(AppFolder, AppFileName),
+                JsonSerializer.Serialize(new AppFile { HideToTray = settings.HideToTray }, Options));
+            return true;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
     public string Describe(AppData data)
     {
         var files = ToFiles(data);
@@ -268,6 +293,7 @@ public class JsonAppDataStorage : IAppDataStorage
     private static (ModesFile Modes, HotkeyFile Hotkey, LayoutFile Layout, WarningFile Warning, CategoryFile Categories)
         ToFiles(AppData data)
     {
+        var settings = data.Settings;
         var modes = new ModesFile
         {
             Current = Math.Max(0, data.Modes.ToList().IndexOf(data.Current)),
@@ -282,21 +308,21 @@ public class JsonAppDataStorage : IAppDataStorage
         };
         var hotkey = new HotkeyFile
         {
-            Modifiers = data.Hotkey.Modifiers,
-            Key = data.Hotkey.Key,
-            PopupAtCursor = data.Hotkey.PopupAtCursor,
+            Modifiers = settings.Hotkey.Modifiers,
+            Key = settings.Hotkey.Key,
+            PopupAtCursor = settings.Hotkey.PopupAtCursor,
         };
         var layout = new LayoutFile
         {
-            Layout = data.Layout.Layout,
-            ListCount = data.Layout.ListCount,
-            GridColumns = data.Layout.GridColumns,
-            GridRows = data.Layout.GridRows,
+            Layout = settings.Layout.Layout,
+            ListCount = settings.Layout.ListCount,
+            GridColumns = settings.Layout.GridColumns,
+            GridRows = settings.Layout.GridRows,
         };
-        var warning = new WarningFile { RepeatMinutes = data.Warning.RepeatMinutes };
+        var warning = new WarningFile { RepeatMinutes = settings.Warning.RepeatMinutes };
         var categories = new CategoryFile
         {
-            Categories = data.Categories.Categories
+            Categories = settings.Categories.Categories
                 .Select(c => new CategoryEntry { Name = c.Name, Programs = ToEntries(c.Programs) })
                 .ToList(),
         };
@@ -322,6 +348,12 @@ public class JsonAppDataStorage : IAppDataStorage
     }
 
     // ── 파일 모양 ──────────────────────────────
+
+    private class AppFile
+    {
+        /// <summary>파일에 없으면 기본값(true)으로 읽는다.</summary>
+        public bool? HideToTray { get; set; }
+    }
 
     private class ModesFile
     {

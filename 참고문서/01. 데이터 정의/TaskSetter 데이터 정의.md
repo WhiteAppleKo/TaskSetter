@@ -1,6 +1,6 @@
 # TaskSetter 데이터 정의
 
-Dec 9, 2026 · 갱신 Dec 22, 2026 · @KWT
+Dec 9, 2026 · 갱신 Dec 23, 2026 · @KWT
 
 ## 개요
 
@@ -16,11 +16,13 @@ Dec 9, 2026 · 갱신 Dec 22, 2026 · @KWT
 | [04. 테마 데이터](./04.%20테마%20데이터.md) | 테마 색과 자동 계산되는 색 |
 | [05. 창 크기 데이터](./05.%20창%20크기%20데이터.md) | 창의 마지막 크기 |
 | [06. 데이터 저장](./06.%20데이터%20저장.md) | 저장 폴더·파일, 저장 시점, `modes.json` 예시 |
+| [07. 앱 설정 데이터](./07.%20앱%20설정%20데이터.md) | 앱 공통 설정과, 용도별 설정을 모두 가진 `AppSettingData` |
 
 ### 데이터 목록
 
 | 데이터 | 종류 | 한 줄 설명 | 파일 |
 | --- | --- | --- | --- |
+| [`AppSettingData`](./07.%20앱%20설정%20데이터.md#appsettingdata) | 클래스 | 앱 전체 설정 (트레이로 숨기기 + 용도별 설정 데이터) | `AppSettingData.cs` |
 | [`QuickSlotData`](./01.%20Quick%20UI%20데이터.md#quickslotdata) | 클래스 | Quick UI 슬롯 하나 = 매크로 1개 (바로가기) | `QuickSlotData.cs` |
 | [`Icon`](./01.%20Quick%20UI%20데이터.md#icon) | 클래스 | 아이콘 하나 (파일 경로 또는 이미지 직접 삽입) | `Icon.cs` |
 | [`ModeData`](./02.%20모드%20데이터.md#modedata) | 클래스 | 모드 하나 (실행 매크로 + 슬롯 목록 + 종료·금지 프로그램) | `ModeData.cs` |
@@ -47,14 +49,16 @@ ModeData (여러 개, 그중 하나가 현재 모드)
  ├─ EndPrograms     : List<ProgramData>
  └─ BlockedPrograms : List<ProgramData>
 
-HotkeyData          (앱 전체 1개, 모든 모드 공통)
-QuickSlotLayoutData (앱 전체 1개, 모든 모드 공통)
-WarningData         (앱 전체 1개, 모든 모드 공통)
-ProgramCategoryData (앱 전체 1개, 모든 모드 공통)
- └─ Categories : List<CategoryData>
-                   └─ Programs : List<ProgramData>
-ThemeData           (앱 전체 1개, 파일에 저장됨)
-WindowSizeData      (앱 전체 1개, 창을 닫을 때 저장됨)
+AppSettingData (앱 전체 1개, 모든 모드 공통)
+ ├─ HideToTray  : bool
+ ├─ Hotkey      : HotkeyData
+ ├─ Layout      : QuickSlotLayoutData
+ ├─ Warning     : WarningData
+ ├─ Categories  : ProgramCategoryData
+ │                 └─ Categories : List<CategoryData>
+ │                                   └─ Programs : List<ProgramData>
+ ├─ WindowSizes : WindowSizeData
+ └─ Theme       : ThemeData (지금 쓰는 테마)
 ```
 
 ## E_Data
@@ -72,6 +76,7 @@ WindowSizeData      (앱 전체 1개, 창을 닫을 때 저장됨)
 | `E_CategoryData` | `CategoryData` |
 | `E_ProgramCategoryData` | `ProgramCategoryData` |
 | `E_WindowSizeData` | `WindowSizeData` |
+| `E_AppSettingData` | `AppSettingData` |
 
 ## 아직 정하지 않은 것
 

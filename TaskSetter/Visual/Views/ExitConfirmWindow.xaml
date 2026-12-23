@@ -1,0 +1,25 @@
+<Window x:Class="TaskSetter.Visual.Views.ExitConfirmWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="종료 확인"
+        Width="400" SizeToContent="Height"
+        ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False"
+        Style="{StaticResource FuiWindow}">
+    <StackPanel Margin="16,12,16,14">
+        <TextBlock Style="{StaticResource Fui.Label}" Text="// WARNING" Foreground="{DynamicResource Fui.Warning}" />
+        <TextBlock Text="TaskSetter를 완전히 종료할까요?" TextWrapping="Wrap" FontSize="14" FontWeight="Bold"
+                   Margin="0,4,0,8" />
+        <TextBlock Style="{StaticResource Fui.Hint}" TextWrapping="Wrap" Margin="0,0,0,14"
+                   Text="종료하면 Quick UI 단축키와 금지 프로그램 경고가 동작하지 않습니다. 트레이로 숨기면 계속 동작하고, 다음부터는 X를 눌러도 묻지 않고 숨깁니다." />
+        <UniformGrid Columns="3">
+            <Button x:Name="ExitButton" Content="종료" Click="OnExit" Padding="0,5" Margin="0,0,4,0"
+                    ToolTip="앱을 끕니다" />
+            <Button x:Name="CancelButton" Content="취소" IsCancel="True" IsDefault="True" Padding="0,5" Margin="2,0"
+                    ToolTip="끄지 않고 설정 창으로 돌아갑니다" />
+            <Button x:Name="TrayButton" Content="트레이로 숨기기" Click="OnTray" Padding="0,5" Margin="4,0,0,0"
+                    ToolTip="'트레이로 숨기기' 설정을 켜고 창을 숨깁니다" />
+        </UniformGrid>
+    </StackPanel>
+</Window>

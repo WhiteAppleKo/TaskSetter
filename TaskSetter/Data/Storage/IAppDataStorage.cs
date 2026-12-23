@@ -2,9 +2,11 @@ using TaskSetter.Data.Definitions;
 
 namespace TaskSetter.Data.Storage;
 
-/// <summary>한 번에 저장하는 설정 묶음: 모드 목록(+현재 모드), 단축키, 슬롯 배치, 금지 프로그램 경고, 프로그램 분류.</summary>
-public record AppData(IReadOnlyList<ModeData> Modes, ModeData Current, HotkeyData Hotkey, QuickSlotLayoutData Layout,
-    WarningData Warning, ProgramCategoryData Categories);
+/// <summary>
+/// 저장 버튼으로 한 번에 저장하는 묶음: 모드 목록(+현재 모드)과 앱 설정.
+/// 앱 설정 중 단축키·슬롯 배치·금지 프로그램 경고·프로그램 분류만 저장 버튼으로 저장한다.
+/// </summary>
+public record AppData(IReadOnlyList<ModeData> Modes, ModeData Current, AppSettingData Settings);
 
 /// <summary>
 /// 모드·단축키·슬롯 배치를 실행 폴더의 Data\Storage 아래 종류별 폴더에 저장한다.
@@ -18,17 +20,15 @@ public interface IAppDataStorage
     /// <summary>저장된 모드 목록과 현재 모드 위치. 없거나 읽지 못하면 null.</summary>
     (List<ModeData> Modes, int CurrentIndex)? LoadModes();
 
-    /// <summary>저장된 단축키 설정. 없거나 읽지 못하면 null.</summary>
-    HotkeyData? LoadHotkey();
+    /// <summary>
+    /// 저장된 앱 설정. 용도별 파일을 읽어 채우고, 없거나 읽지 못한 것은 기본값으로 둔다.
+    /// 테마는 기본값이며 IThemeSettings가 저장된 테마로 채운다.
+    /// </summary>
+    AppSettingData LoadSettings();
 
-    /// <summary>저장된 슬롯 배치. 없거나 읽지 못하면 null.</summary>
-    QuickSlotLayoutData? LoadLayout();
-
-    /// <summary>저장된 금지 프로그램 경고 설정. 없거나 읽지 못하면 null.</summary>
-    WarningData? LoadWarning();
-
-    /// <summary>저장된 프로그램 분류. 없거나 읽지 못하면 null.</summary>
-    ProgramCategoryData? LoadCategories();
+    /// <summary>앱 설정이 직접 가진 값(트레이로 숨기기)만 저장한다. 용도별 설정은 저장하지 않는다.</summary>
+    /// <returns>저장했으면 true.</returns>
+    bool SaveAppSetting(AppSettingData settings);
 
     /// <returns>모두 저장했으면 true.</returns>
     bool Save(AppData data);

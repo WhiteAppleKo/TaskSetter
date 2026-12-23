@@ -41,7 +41,7 @@ TaskSetter/
 │  ├─ Theme/         테마 적용과 교체, 글자 색 자동 계산
 │  ├─ Mode/          모드 전환·편집, 종료·금지 프로그램 확인
 │  ├─ Macro/         매크로 실행(바로가기), 실행 중인 프로그램 찾기
-│  ├─ Storage/       설정 저장 버튼, 창 크기 기억
+│  ├─ Storage/       앱 전체 설정, 설정 저장 버튼, 창 크기 기억
 │  ├─ Startup/       Windows 시작 프로그램 등록
 │  └─ Update/        GitHub 최신 릴리스 확인
 ├─ Visual/
@@ -82,18 +82,7 @@ C:\Users\kot77\RiderProjects\TaskSetter\TaskSetter\bin\Debug\net10.0-windows\Tas
 
 ### 배포
 
-설치 파일은 Inno Setup(무료, 6 이상 · 지금은 7.1.1)으로 만든다. 처음 한 번 [공식 사이트](https://jrsoftware.org/isdl.php)에서 받아 설치해 둔다.
-
-새 버전을 낼 때마다:
-
-1. `TaskSetter.csproj`의 `<Version>`을 올린다. 버전은 여기 한 곳에만 적는다.
-2. 설치 파일을 만든다. publish(Self-contained라 .NET이 없는 PC에서도 실행)와 Inno Setup 컴파일을 이어서 한다.
-
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File installer\build.ps1
-   ```
-
-3. GitHub 저장소의 Releases에 `v1.0.0` 형식의 태그로 새 릴리스를 만들고 `installer\output\TaskSetter-Setup-<버전>.exe`를 첨부한다. Pre-release로 올리면 앱이 알리지 않는다.
+`installer/build.ps1`로 설치 파일을 만들어 GitHub Releases에 올린다. 처음 만들 때와 버전을 업데이트할 때의 순서는 [배포 가이드](TaskSetter%20배포%20가이드.md)에 있다.
 
 - 설치 위치는 `%LocalAppData%\Programs\TaskSetter`다. 관리자 권한이 필요 없고, 실행 폴더에 설정을 저장할 수 있다. 새 버전을 덮어 설치하거나 제거해도 설정(`Data\Storage`)은 남는다.
 - `installer/TaskSetter.iss`의 `AppId`는 바꾸지 않는다. 바꾸면 업데이트가 아니라 다른 앱으로 설치된다.
