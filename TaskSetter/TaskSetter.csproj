@@ -3,7 +3,7 @@
     <PropertyGroup>
         <OutputType>WinExe</OutputType>
         <!-- 새 버전을 낼 때 여기만 올린다. 설치 파일 이름과 업데이트 확인이 이 값을 쓴다. 릴리스 태그는 v1.0.0 형식. -->
-        <Version>1.0.0</Version>
+        <Version>1.1.0</Version>
         <TargetFramework>net10.0-windows</TargetFramework>
         <Nullable>enable</Nullable>
         <ImplicitUsings>enable</ImplicitUsings>
