@@ -2,8 +2,8 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="프로그램 선택"
-        Width="440" Height="520"
-        MinWidth="320" MinHeight="300"
+        Width="480" Height="580"
+        MinWidth="380" MinHeight="380"
         WindowStartupLocation="CenterOwner"
         ShowInTaskbar="False"
         Style="{StaticResource FuiWindow}">
@@ -15,6 +15,14 @@
     </Window.Resources>
 
     <DockPanel Margin="12">
+        <!-- 분류 필터 -->
+        <TextBlock DockPanel.Dock="Top" Text="분류" Style="{StaticResource Fui.Label}" />
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+            <Button DockPanel.Dock="Right" Content="편집" Margin="6,0,0,0" Click="OnEditCategories"
+                    ToolTip="분류를 만들고·이름 바꾸고·지우며, 분류마다 프로그램을 넣습니다." />
+            <ComboBox x:Name="FilterCombo" SelectionChanged="OnFilterChanged" />
+        </DockPanel>
+
         <!-- 검색 -->
         <TextBlock DockPanel.Dock="Top" Text="검색" Style="{StaticResource Fui.Label}" />
         <TextBox DockPanel.Dock="Top" x:Name="SearchBox" Padding="4,3" Margin="0,0,0,8"
@@ -40,6 +48,20 @@
                     <DockPanel Margin="2,3">
                         <Image DockPanel.Dock="Left" Source="{Binding Icon}" Width="32" Height="32"
                                Stretch="Uniform" Margin="0,0,10,0" />
+                        <!-- 분류 표시(여러 개면 쉼표로). 분류가 없으면 숨긴다. -->
+                        <Border DockPanel.Dock="Right" VerticalAlignment="Center" Margin="8,0,2,0" Padding="6,1"
+                                BorderThickness="1" BorderBrush="{DynamicResource Fui.NeonDim}">
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding CategoryText}" Value="{x:Null}">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                            <TextBlock Text="{Binding CategoryText}" FontSize="11" Foreground="{DynamicResource Fui.NeonSoft}" />
+                        </Border>
                         <StackPanel VerticalAlignment="Center">
                             <TextBlock Text="{Binding Name}" />
                             <TextBlock Text="{Binding AppId}" Foreground="{DynamicResource Fui.TextDim}" FontSize="11"

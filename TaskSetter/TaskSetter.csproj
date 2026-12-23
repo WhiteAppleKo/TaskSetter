@@ -2,10 +2,20 @@
 
     <PropertyGroup>
         <OutputType>WinExe</OutputType>
+        <!-- 새 버전을 낼 때 여기만 올린다. 설치 파일 이름과 업데이트 확인이 이 값을 쓴다. 릴리스 태그는 v1.0.0 형식. -->
+        <Version>1.0.0</Version>
         <TargetFramework>net10.0-windows</TargetFramework>
         <Nullable>enable</Nullable>
         <ImplicitUsings>enable</ImplicitUsings>
         <UseWPF>true</UseWPF>
+        <!-- 트레이(알림 영역) 아이콘(NotifyIcon)에만 쓴다. -->
+        <UseWindowsForms>true</UseWindowsForms>
     </PropertyGroup>
+
+    <ItemGroup>
+        <!-- WPF와 이름이 겹치지 않도록 Windows Forms 네임스페이스는 자동으로 쓰지 않는다. -->
+        <Using Remove="System.Windows.Forms" />
+        <Using Remove="System.Drawing" />
+    </ItemGroup>
 
 </Project>

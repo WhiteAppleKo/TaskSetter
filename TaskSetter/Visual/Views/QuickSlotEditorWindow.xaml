@@ -67,6 +67,25 @@
             <TextBox x:Name="LinkBox" TextChanged="OnLinkChanged" />
         </DockPanel>
 
+        <!-- 관리자 권한 -->
+        <ToggleButton x:Name="RunAsAdminToggle" Style="{StaticResource Fui.Toggle}" HorizontalAlignment="Left"
+                      Checked="OnRunAsAdminChanged" Unchecked="OnRunAsAdminChanged" />
+        <TextBlock x:Name="RunAsAdminText" Style="{StaticResource Fui.Hint}" TextWrapping="Wrap" Margin="0,4,0,12" />
+
+        <!-- 관리자 권한 실행일 때만: 이미 켜져 있으면 -->
+        <StackPanel x:Name="WhenRunningPanel" Margin="0,0,0,12">
+            <TextBlock Style="{StaticResource Label}" Text="이미 실행 중이면" />
+            <UniformGrid Columns="3">
+                <RadioButton x:Name="BringToFrontRadio" Style="{StaticResource Fui.Toggle}" Content="앞으로 가져오기"
+                             Tag="BringToFront" Checked="OnWhenRunningChecked" Margin="0,0,3,0" />
+                <RadioButton x:Name="RunNewRadio" Style="{StaticResource Fui.Toggle}" Content="그대로 실행"
+                             Tag="RunNew" Checked="OnWhenRunningChecked" Margin="3,0" />
+                <RadioButton x:Name="RestartRadio" Style="{StaticResource Fui.Toggle}" Content="재시작"
+                             Tag="Restart" Checked="OnWhenRunningChecked" Margin="3,0,0,0" />
+            </UniformGrid>
+            <TextBlock x:Name="WhenRunningText" Style="{StaticResource Fui.Hint}" TextWrapping="Wrap" Margin="0,4,0,0" />
+        </StackPanel>
+
         <!-- 검사 오류 -->
         <TextBlock x:Name="ErrorText" Foreground="{DynamicResource Fui.Warning}" TextWrapping="Wrap" Margin="0,0,0,8"
                    Visibility="Collapsed" />

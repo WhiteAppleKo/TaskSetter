@@ -11,10 +11,12 @@ namespace TaskSetter.Visual.Dialogs;
 public class WpfFileSelector : IFileSelector
 {
     private readonly IInstalledAppProvider _appProvider;
+    private readonly IProgramCategories _categories;
 
-    public WpfFileSelector(IInstalledAppProvider appProvider)
+    public WpfFileSelector(IInstalledAppProvider appProvider, IProgramCategories categories)
     {
         _appProvider = appProvider;
+        _categories = categories;
     }
 
     private const string ImageFilter =
@@ -59,6 +61,6 @@ public class WpfFileSelector : IFileSelector
     public InstalledApp? SelectInstalledApp()
     {
         var owner = Application.Current?.Windows.OfType<Window>().FirstOrDefault(w => w.IsActive);
-        return InstalledAppPickerWindow.Show(owner, _appProvider);
+        return InstalledAppPickerWindow.Show(owner, _appProvider, _categories);
     }
 }

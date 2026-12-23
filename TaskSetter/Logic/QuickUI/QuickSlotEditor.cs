@@ -1,5 +1,6 @@
 using System.IO;
 using TaskSetter.Data.Definitions;
+using TaskSetter.Logic.Macro;
 
 namespace TaskSetter.Logic.QuickUI;
 
@@ -59,6 +60,20 @@ public class QuickSlotEditor : IQuickSlotEditor
     public void SetShortcutLink(string link)
     {
         RequireDraft().ShortcutLink = link;
+        NotifyChanged();
+    }
+
+    public bool CanRunAsAdmin => Draft != null && ShortcutMacro.CanRunAsAdmin(Draft.ShortcutLink);
+
+    public void SetRunAsAdmin(bool runAsAdmin)
+    {
+        RequireDraft().RunAsAdmin = runAsAdmin;
+        NotifyChanged();
+    }
+
+    public void SetWhenRunning(E_RunningAction action)
+    {
+        RequireDraft().WhenRunning = action;
         NotifyChanged();
     }
 
@@ -166,6 +181,7 @@ public class QuickSlotEditor : IQuickSlotEditor
 
         draft.Name = draft.Name.Trim();
         draft.ShortcutLink = draft.ShortcutLink.Trim();
+        draft.RunAsAdmin = draft.RunAsAdmin && CanRunAsAdmin;
 
         QuickSlotData result;
         if (_original != null)
@@ -213,12 +229,14 @@ public class QuickSlotEditor : IQuickSlotEditor
             slot.Name = name;
     }
 
-    /// <summary>슬롯 내용(이름·설명·실행 대상·아이콘)을 from에서 to로 복사한다.</summary>
+    /// <summary>슬롯 내용(이름·설명·실행 대상·관리자 권한·아이콘)을 from에서 to로 복사한다.</summary>
     private static void CopyInto(QuickSlotData from, QuickSlotData to)
     {
         to.Name = from.Name;
         to.Description = from.Description;
         to.ShortcutLink = from.ShortcutLink;
+        to.RunAsAdmin = from.RunAsAdmin;
+        to.WhenRunning = from.WhenRunning;
 
         switch (from.Icon.Source)
         {

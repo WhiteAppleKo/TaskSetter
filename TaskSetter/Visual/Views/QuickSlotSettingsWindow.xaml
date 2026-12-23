@@ -27,6 +27,17 @@
     </Window.Resources>
 
     <DockPanel Margin="14,10,14,12">
+        <!-- 새 버전 안내: 새 버전이 있을 때만 보인다 -->
+        <Border x:Name="UpdateBanner" DockPanel.Dock="Top" Visibility="Collapsed" Margin="0,0,0,10" Padding="10,6"
+                BorderThickness="1" BorderBrush="{DynamicResource Fui.NeonDim}">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Content="다운로드" Click="OnDownloadUpdate" Margin="8,0,0,0"
+                        ToolTip="GitHub의 다운로드 페이지를 브라우저로 엽니다" />
+                <TextBlock x:Name="UpdateText" Foreground="{DynamicResource Fui.NeonText}" VerticalAlignment="Center"
+                           TextWrapping="Wrap" />
+            </DockPanel>
+        </Border>
+
         <!-- 모드 -->
         <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
@@ -53,8 +64,13 @@
             </StackPanel>
         </DockPanel>
 
-        <!-- 상태 표시줄 -->
+        <!-- 상태 표시줄 + 설정 저장 -->
         <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+            <Button DockPanel.Dock="Right" x:Name="SaveSettingsButton" Content="저장" Click="OnSaveSettings"
+                    Padding="14,3" Margin="8,0,0,0"
+                    ToolTip="모드·슬롯·단축키·슬롯 배치를 저장합니다 (Ctrl+S). 테마는 테마 창에서 따로 저장합니다." />
+            <TextBlock DockPanel.Dock="Right" x:Name="SaveStateText" Style="{StaticResource Fui.Hint}"
+                       VerticalAlignment="Center" />
             <TextBlock Text="&gt;" Foreground="{DynamicResource Fui.NeonText}" Margin="0,0,6,0" VerticalAlignment="Center" />
             <TextBlock x:Name="StatusText" Foreground="{DynamicResource Fui.Text}" VerticalAlignment="Center"
                        TextTrimming="CharacterEllipsis"
@@ -84,6 +100,28 @@
                     <TextBlock x:Name="PopupPositionText" Style="{StaticResource Fui.Hint}" Margin="0,4,0,10" />
 
                     <Button Content="▶ 팝업 미리 보기" Click="OnPreviewPopup" />
+
+                    <Rectangle Height="1" Fill="{DynamicResource Fui.NeonDim}" Margin="0,16,0,12" />
+
+                    <!-- 금지 프로그램 경고 -->
+                    <TextBlock Style="{StaticResource Fui.Label}" Text="// BLOCK WARNING" Margin="0,0,0,10" />
+                    <TextBlock Style="{StaticResource Fui.Hint}" Text="경고 다시 알림 주기" Margin="0,0,0,4" />
+                    <StackPanel Orientation="Horizontal">
+                        <Button Style="{StaticResource StepButton}" Content="−" Tag="Repeat:-1" Click="OnStep" />
+                        <TextBlock x:Name="RepeatMinutesText" Style="{StaticResource StepValue}" MinWidth="52" />
+                        <Button Style="{StaticResource StepButton}" Content="+" Tag="Repeat:1" Click="OnStep" />
+                    </StackPanel>
+                    <TextBlock Style="{StaticResource Fui.Hint}" TextWrapping="Wrap" Margin="0,6,0,0"
+                               Text="현재 모드의 금지 프로그램을 닫지 않으면 이 주기로 경고를 다시 띄웁니다. 금지 프로그램은 모드 편집에서 정합니다." />
+
+                    <Rectangle Height="1" Fill="{DynamicResource Fui.NeonDim}" Margin="0,16,0,12" />
+
+                    <!-- 시작 프로그램 -->
+                    <TextBlock Style="{StaticResource Fui.Label}" Text="// STARTUP" Margin="0,0,0,10" />
+                    <ToggleButton x:Name="StartupToggle" Style="{StaticResource Fui.Toggle}" Click="OnStartupToggle"
+                                  ToolTip="Windows 시작 프로그램에 등록하거나 뺍니다. 바로 적용됩니다." />
+                    <TextBlock Style="{StaticResource Fui.Hint}" TextWrapping="Wrap" Margin="0,6,0,0"
+                               Text="켜 두면 Windows에 로그인할 때 TaskSetter가 창 없이 트레이에서 실행됩니다. 저장 버튼과 상관없이 바로 적용됩니다." />
 
                     <Rectangle Height="1" Fill="{DynamicResource Fui.NeonDim}" Margin="0,16,0,12" />
 

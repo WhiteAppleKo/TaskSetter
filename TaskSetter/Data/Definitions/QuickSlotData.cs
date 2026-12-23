@@ -20,6 +20,12 @@ public class QuickSlotData
     /// <summary>실행할 대상(파일·폴더·프로그램·URL) 경로.</summary>
     public string ShortcutLink { get; set; }
 
+    /// <summary>관리자 권한으로 실행할지. 권한 확인 창(UAC)이 뜨는지는 Windows 설정에 따른다.</summary>
+    public bool RunAsAdmin { get; set; }
+
+    /// <summary>관리자 권한으로 실행할 때, 그 프로그램이 이미 켜져 있으면 어떻게 할지.</summary>
+    public E_RunningAction WhenRunning { get; set; } = E_RunningAction.BringToFront;
+
     public QuickSlotData(string name, string shortcutLink, string description = "")
     {
         Name = name;

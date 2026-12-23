@@ -1,0 +1,125 @@
+<Window x:Class="TaskSetter.Visual.Views.CategoryEditorWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="분류 편집"
+        Width="860" Height="660"
+        MinWidth="640" MinHeight="440"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False"
+        Style="{StaticResource FuiWindow}">
+    <Window.Resources>
+        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Padding" Value="10,4" />
+            <Setter Property="MinWidth" Value="60" />
+        </Style>
+
+        <!-- 프로그램 줄: 아이콘 · 이름 · 앱 ID · 다른 분류 -->
+        <DataTemplate x:Key="ProgramRowTemplate">
+            <DockPanel Margin="2,3">
+                <Image DockPanel.Dock="Left" Source="{Binding Icon}" Width="28" Height="28"
+                       Stretch="Uniform" Margin="0,0,10,0" />
+                <!-- 이 프로그램이 들어 있는 다른 분류 -->
+                <TextBlock DockPanel.Dock="Right" Text="{Binding CategoryText}" FontSize="11"
+                           Foreground="{DynamicResource Fui.TextDim}" VerticalAlignment="Center" Margin="8,0,2,0" />
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding AppId}" Foreground="{DynamicResource Fui.TextDim}" FontSize="11"
+                               TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+            </DockPanel>
+        </DataTemplate>
+
+        <!-- 드래그해 놓을 수 있는 목록 틀. 놓을 수 있을 때 밝아진다(코드에서 바꾼다). -->
+        <Style x:Key="DropFrame" TargetType="Border">
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+
+        <Style x:Key="ProgramList" TargetType="ListBox" BasedOn="{StaticResource {x:Type ListBox}}">
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="SelectionMode" Value="Extended" />
+            <Setter Property="AllowDrop" Value="True" />
+            <Setter Property="ItemTemplate" Value="{StaticResource ProgramRowTemplate}" />
+            <Setter Property="VirtualizingPanel.IsVirtualizing" Value="True" />
+            <Setter Property="VirtualizingPanel.VirtualizationMode" Value="Recycling" />
+            <Setter Property="ScrollViewer.CanContentScroll" Value="True" />
+            <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+        </Style>
+    </Window.Resources>
+
+    <DockPanel Margin="12">
+        <!-- ① 분류 설정 -->
+        <Border DockPanel.Dock="Top" Style="{StaticResource Fui.PanelBox}" Padding="10,8" Margin="0,0,0,10">
+            <StackPanel>
+                <TextBlock Text="// 분류" Style="{StaticResource Fui.Label}" />
+                <DockPanel>
+                    <ComboBox x:Name="CategoryCombo" DockPanel.Dock="Left" Width="200" Margin="0,0,10,0"
+                              SelectionChanged="OnCategorySelected" ToolTip="편집할 분류" />
+                    <Button DockPanel.Dock="Right" x:Name="DeleteButton" Content="삭제" Margin="6,0,0,0"
+                            Click="OnDeleteCategory" ToolTip="고른 분류를 지웁니다. 프로그램 자체는 그대로입니다." />
+                    <Button DockPanel.Dock="Right" x:Name="RenameButton" Content="이름 변경" Margin="6,0,0,0"
+                            Click="OnRenameCategory" ToolTip="고른 분류의 이름을 왼쪽 칸에 쓴 이름으로 바꿉니다." />
+                    <Button DockPanel.Dock="Right" Content="+ 추가" Margin="6,0,0,0" Click="OnAddCategory"
+                            ToolTip="왼쪽 칸에 쓴 이름으로 분류를 새로 만듭니다." />
+                    <TextBox x:Name="NameBox" Padding="4,3" PreviewKeyDown="OnNameKeyDown"
+                             ToolTip="새 분류 이름 (이름 변경에도 씁니다)" />
+                </DockPanel>
+            </StackPanel>
+        </Border>
+
+        <!-- 확인 / 취소 -->
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <Button Content="확인" IsDefault="True" Margin="0,0,6,0" Click="OnConfirm"
+                        ToolTip="바꾼 분류를 적용합니다. 파일 저장은 설정 창의 저장 버튼으로 합니다." />
+                <Button Content="취소" IsCancel="True" ToolTip="이 창에서 바꾼 내용을 버립니다." />
+            </StackPanel>
+            <TextBlock x:Name="HintText" Style="{StaticResource Fui.Hint}" TextWrapping="Wrap" VerticalAlignment="Center" />
+        </DockPanel>
+
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- ② 이 분류에 등록된 프로그램 -->
+            <DockPanel Grid.Column="0">
+                <TextBlock DockPanel.Dock="Top" x:Name="RegisteredLabel" Style="{StaticResource Fui.Label}" />
+                <TextBox DockPanel.Dock="Top" x:Name="RegisteredSearch" Padding="4,3" Margin="0,0,0,6"
+                         TextChanged="OnSearchChanged" ToolTip="등록된 프로그램에서 이름으로 찾기" />
+                <Border x:Name="RegisteredFrame" Style="{StaticResource DropFrame}">
+                    <ListBox x:Name="RegisteredList" Style="{StaticResource ProgramList}"
+                             PreviewMouseLeftButtonDown="OnListMouseDown" PreviewMouseLeftButtonUp="OnListMouseUp"
+                             PreviewMouseMove="OnListMouseMove" PreviewKeyDown="OnListKeyDown"
+                             DragOver="OnListDragOver" DragLeave="OnListDragLeave" Drop="OnListDrop"
+                             SelectionChanged="OnListSelectionChanged" />
+                </Border>
+            </DockPanel>
+
+            <!-- 옮기기 버튼 -->
+            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="10,0">
+                <Button x:Name="RegisterButton" Content="◀ 등록" Margin="0,0,0,8" Click="OnRegister"
+                        ToolTip="오른쪽에서 고른 프로그램을 이 분류에 넣습니다." />
+                <Button x:Name="UnregisterButton" Content="빼기 ▶" Click="OnUnregister"
+                        ToolTip="왼쪽에서 고른 프로그램을 이 분류에서 뺍니다." />
+            </StackPanel>
+
+            <!-- ③ 등록하지 않은 프로그램(전체 - 등록된 것) -->
+            <DockPanel Grid.Column="2">
+                <TextBlock DockPanel.Dock="Top" x:Name="AvailableLabel" Style="{StaticResource Fui.Label}" />
+                <TextBox DockPanel.Dock="Top" x:Name="AvailableSearch" Padding="4,3" Margin="0,0,0,6"
+                         TextChanged="OnSearchChanged" ToolTip="나머지 프로그램에서 이름으로 찾기" />
+                <Border x:Name="AvailableFrame" Style="{StaticResource DropFrame}">
+                    <ListBox x:Name="AvailableList" Style="{StaticResource ProgramList}"
+                             PreviewMouseLeftButtonDown="OnListMouseDown" PreviewMouseLeftButtonUp="OnListMouseUp"
+                             PreviewMouseMove="OnListMouseMove" PreviewKeyDown="OnListKeyDown"
+                             DragOver="OnListDragOver" DragLeave="OnListDragLeave" Drop="OnListDrop"
+                             SelectionChanged="OnListSelectionChanged" />
+                </Border>
+            </DockPanel>
+        </Grid>
+    </DockPanel>
+</Window>

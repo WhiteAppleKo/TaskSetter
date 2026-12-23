@@ -115,7 +115,7 @@
                  ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                  HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
                  MouseDoubleClick="OnSlotDoubleClick" SelectionChanged="OnSelectionChanged"
-                 PreviewMouseWheel="OnSlotWheel" KeyDown="OnSlotKeyDown">
+                 PreviewMouseWheel="OnSlotWheel" PreviewKeyDown="OnSlotPreviewKeyDown" KeyDown="OnSlotKeyDown">
             <ListBox.Template>
                 <ControlTemplate TargetType="ListBox">
                     <ItemsPresenter />

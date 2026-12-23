@@ -6,4 +6,9 @@ public enum E_Data
     E_ThemeData,
     E_ModeData,
     E_HotkeyData,
+    E_ProgramData,
+    E_WarningData,
+    E_CategoryData,
+    E_ProgramCategoryData,
+    E_WindowSizeData,
 }

@@ -1,0 +1,45 @@
+<Window x:Class="TaskSetter.Visual.Views.EndProgramWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="종료 프로그램 알림"
+        Width="380" SizeToContent="Height"
+        ResizeMode="NoResize"
+        WindowStartupLocation="CenterScreen"
+        Topmost="True"
+        ShowInTaskbar="True"
+        Style="{StaticResource FuiWindow}">
+    <StackPanel Margin="16,12,16,14">
+        <TextBlock Style="{StaticResource Fui.Label}" Text="// MODE EXIT" />
+        <TextBlock x:Name="MessageText" TextWrapping="Wrap" FontSize="14" FontWeight="Bold" Margin="0,4,0,10" />
+
+        <Border Style="{StaticResource Fui.PanelBox}" Padding="6,4" Margin="0,0,0,10">
+            <ItemsControl x:Name="ProgramList">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <!-- 누르면 그 프로그램 창을 앞으로 가져온다 -->
+                        <Button Tag="{Binding Program}" Click="OnProgramClick" Margin="0,2"
+                                HorizontalContentAlignment="Stretch" Padding="6,3"
+                                ToolTip="이 프로그램 창을 앞으로 가져옵니다">
+                            <DockPanel>
+                                <Image DockPanel.Dock="Left" Source="{Binding Icon}" Width="24" Height="24" Margin="0,0,8,0" />
+                                <TextBlock DockPanel.Dock="Right" Text="↗ 열기" Foreground="{DynamicResource Fui.TextDim}"
+                                           VerticalAlignment="Center" Margin="8,0,0,0" />
+                                <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                            </DockPanel>
+                        </Button>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </Border>
+
+        <TextBlock x:Name="ResultText" Style="{StaticResource Fui.Hint}" TextWrapping="Wrap" Margin="0,0,0,8"
+                   Visibility="Collapsed" />
+
+        <DockPanel>
+            <Button x:Name="ContinueButton" DockPanel.Dock="Right" Content="그냥 전환" ToolTip="이 알림을 닫고, 프로그램은 켜 둔 채로 모드를 바꿉니다" IsDefault="True" IsCancel="True"
+                    Click="OnContinue" Padding="16,3" />
+            <TextBlock x:Name="NextText" Style="{StaticResource Fui.Hint}" TextWrapping="Wrap" VerticalAlignment="Center"
+                       Margin="0,0,10,0" />
+        </DockPanel>
+    </StackPanel>
+</Window>

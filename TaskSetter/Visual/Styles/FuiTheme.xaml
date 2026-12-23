@@ -278,6 +278,9 @@
                             <Setter TargetName="Bd" Property="Effect" Value="{DynamicResource Fui.Glow}" />
                             <Setter Property="Foreground" Value="{DynamicResource Fui.OnNeon}" />
                         </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="Bd" Property="Opacity" Value="0.35" />
+                        </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>

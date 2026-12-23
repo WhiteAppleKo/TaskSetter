@@ -1,14 +1,19 @@
 ﻿using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Threading;
 using TaskSetter.Data.Definitions;
 using TaskSetter.Data.Storage;
 using TaskSetter.Logic.Macro;
 using TaskSetter.Logic.Mode;
+using TaskSetter.Logic.Startup;
 using TaskSetter.Logic.QuickUI;
+using TaskSetter.Logic.Storage;
 using TaskSetter.Logic.Theme;
+using TaskSetter.Logic.Update;
 using TaskSetter.Visual.Dialogs;
 using TaskSetter.Visual.Styles;
+using TaskSetter.Visual.Tray;
 
 namespace TaskSetter.Visual.Views;
 
@@ -18,24 +23,45 @@ namespace TaskSetter.Visual.Views;
 /// <item>모드: 드롭다운에서 고른 모드의 슬롯을 편집하고, "이 모드로 전환"으로 현재 모드를 바꾼다.</item>
 /// <item>Quick UI 단축키(HotkeyData): 키 조합과 팝업 위치(화면 중앙 / 마우스 위치)를 정한다.</item>
 /// <item>슬롯 배치(QuickSlotLayoutData): 리스트/격자와 한 화면 칸 수. 모든 모드에 공통.</item>
+/// <item>금지 프로그램 경고(WarningData): 다시 알림 주기. 감시는 IBlockedProgramWatcher가 한다.</item>
+/// <item>프로그램 분류(ProgramCategoryData): 프로그램 선택 창에서 만들고 붙이며, 저장 버튼으로 함께 저장한다.</item>
 /// <item>테마 색상(ThemeData): 저장된 테마를 드롭다운으로 고르고, 편집하기·새로 추가하기는 테마 컬러 창에서 한다.</item>
 /// </list>
 /// 버튼 등 유저 조작은 모두 인터페이스(IQuickSlotEditor, IModeSwitcher, IModeEditor, IMacroRunner,
-/// ILayoutSettings, IGlobalHotkey, IQuickUIPopup, IThemeSettings)의 public 메서드로만 처리한다.
-/// (지금 파일에 저장되는 것은 테마뿐이다. 모드·단축키·배치 설정은 저장소가 생기면 그쪽에서 읽고 쓴다.)
+/// ILayoutSettings, IGlobalHotkey, IQuickUIPopup, IThemeSettings, IProgramCategories, IUpdateChecker)의 public 메서드로만 처리한다.
+/// 모드·단축키·배치·분류는 시작할 때 Data\Storage에서 읽고, 저장 버튼(ISettingsSaver)을 눌러야 저장된다.
+/// 테마는 IThemeSettings가 따로 저장한다.
 /// </summary>
 public partial class QuickSlotSettingsWindow : Window, ISettingsOpener
 {
     /// <summary>저장된 테마를 읽어 바로 반영한다. 창을 그리기 전에 색이 정해지도록 맨 먼저 만든다.</summary>
     private readonly IThemeSettings _theme = new ThemeSettings(new JsonThemeStorage(), new ThemeResourceApplier());
 
-    private readonly IQuickSlotEditor _slotEditor = new QuickSlotEditor(new WpfFileSelector(new ShellInstalledAppProvider()));
+    private readonly IProgramCategories _categories;
+    private readonly IQuickSlotEditor _slotEditor;
     private readonly IMacroRunner _runner = new ShortcutMacroRunner();
-    private readonly IModeEditor _modeEditor = new ModeEditor();
+    private readonly IModeEditor _modeEditor;
+    private readonly IProgramChecker _programChecker = new ProgramChecker();
+    private readonly IStartupRegistration _startup = new StartupRegistration();
+    private readonly IUpdateChecker _updateChecker = new GitHubUpdateChecker();
+    private readonly IBlockedProgramWatcher _blockedWatcher;
     private readonly IModeSwitcher _switcher;
-    private readonly ILayoutSettings _layoutSettings = new LayoutSettings(new QuickSlotLayoutData());
-    private readonly IGlobalHotkey _globalHotkey = new GlobalHotkey(new HotkeyData());
+    private readonly ILayoutSettings _layoutSettings;
+    private readonly IGlobalHotkey _globalHotkey;
     private readonly IQuickUIPopup _popup;
+    private readonly ISettingsSaver _saver;
+
+    /// <summary>알림 영역 아이콘. X로 창을 닫아도 앱은 여기에 남는다.</summary>
+    private readonly TrayIcon _tray;
+
+    /// <summary>트레이 메뉴의 "종료"(또는 Windows 로그오프)로 정말 끄는 중이면 true. 아니면 X는 창만 숨긴다.</summary>
+    private bool _exiting;
+
+    /// <summary>Windows가 로그오프·종료 중이면 true. 이때는 저장할지 묻지 않는다.</summary>
+    private bool _sessionEnding;
+
+    /// <summary>저장하지 않은 변경이 있는지 주기적으로 확인해 표시한다.</summary>
+    private readonly DispatcherTimer _saveStateTimer = new() { Interval = TimeSpan.FromMilliseconds(400) };
 
     /// <summary>설정 창에서 보고 있는(편집 중인) 모드. 현재 모드와 다를 수 있다.</summary>
     private ModeData _viewMode;
@@ -49,15 +75,37 @@ public partial class QuickSlotSettingsWindow : Window, ISettingsOpener
     public QuickSlotSettingsWindow()
     {
         InitializeComponent();
+        WindowSizeKeeper.Attach(this, "Settings"); // 지난번 크기로 연다
 
-        _switcher = new ModeSwitcher(CreateTestModes(), _runner);
+        // 저장된 설정을 읽는다. 없으면 기본값(모드는 테스트용 기본 모드).
+        var storage = new JsonAppDataStorage();
+        var savedModes = storage.LoadModes();
+        _switcher = savedModes is { } saved
+            ? new ModeSwitcher(saved.Modes, _runner, saved.CurrentIndex)
+            : new ModeSwitcher(CreateTestModes(), _runner);
+        _layoutSettings = new LayoutSettings(storage.LoadLayout() ?? new QuickSlotLayoutData());
+        _globalHotkey = new GlobalHotkey(storage.LoadHotkey() ?? new HotkeyData());
+        _blockedWatcher = new BlockedProgramWatcher(_switcher, storage.LoadWarning() ?? new WarningData());
+        _categories = new ProgramCategories(storage.LoadCategories() ?? new ProgramCategoryData());
+        _saver = new SettingsSaver(storage, _switcher, _globalHotkey, _layoutSettings, _blockedWatcher.Warning,
+            _categories);
+
+        // 프로그램 선택 창은 분류로 목록을 거른다.
+        IFileSelector fileSelector = new WpfFileSelector(new ShellInstalledAppProvider(), _categories);
+        _slotEditor = new QuickSlotEditor(fileSelector);
+        _modeEditor = new ModeEditor(fileSelector);
         _popup = new QuickUIPopup(_switcher, _layoutSettings, _globalHotkey, _runner, this);
         _viewMode = _switcher.Current;
 
         SlotPanel.SelectionChanged += UpdateButtons;
         SlotPanel.RowActivated += OnRowActivated;
         _globalHotkey.Pressed += _popup.Toggle;
+        Closing += OnClosing;
         Closed += OnClosed;
+        _tray = new TrayIcon(OpenSettings, ExitApp, _theme.Theme.NeonColor);
+        Application.Current.SessionEnding += (_, _) => _exiting = _sessionEnding = true;
+        _saveStateTimer.Tick += (_, _) => RefreshSaveState();
+        _saveStateTimer.Start();
 
         (Layout.Layout == E_SlotLayout.List ? ListModeRadio : GridModeRadio).IsChecked = true;
         PopupAtCursorToggle.IsChecked = _globalHotkey.Hotkey.PopupAtCursor;
@@ -70,6 +118,126 @@ public partial class QuickSlotSettingsWindow : Window, ISettingsOpener
 
         _theme.Changed += RefreshTheme;
         RefreshTheme();
+        RefreshSaveState();
+
+        // 금지 프로그램 감시: 경고 창은 BlockedWarningWindow가 띄운다. 창이 뜬 뒤 시작해 처음 경고가 설정 창 위에 오게 한다.
+        BlockedWarningWindow.Attach(_blockedWatcher);
+        RefreshRepeatMinutes();
+        ContentRendered += (_, _) => StartWatcher();
+
+        // 작업 관리자 등에서 시작 프로그램을 바꿨을 수 있으므로 창을 볼 때마다 다시 읽는다.
+        RefreshStartup();
+        Activated += (_, _) => RefreshStartup();
+
+        _ = CheckUpdateAsync();
+    }
+
+    // ── 업데이트 확인 ─────────────────────────
+
+    /// <summary>
+    /// 앱을 켤 때 새 버전을 확인해, 있으면 창 위쪽에 안내를 띄운다. 창이 숨겨져 있으면 트레이 풍선으로도 알린다.
+    /// Windows 시작 직후에는 인터넷이 아직 안 될 수 있어 실패하면 1분 간격으로 3번까지 시도한다.
+    /// </summary>
+    private async Task CheckUpdateAsync()
+    {
+        for (var attempt = 1; !await _updateChecker.CheckAsync(); attempt++)
+        {
+            if (attempt == 3)
+                return;
+            await Task.Delay(TimeSpan.FromMinutes(1));
+        }
+
+        if (_updateChecker.NewVersion is not { } version || _exiting)
+            return;
+
+        UpdateText.Text = $"새 버전 {version}이 나왔습니다. (현재 {_updateChecker.CurrentVersion})";
+        UpdateBanner.Visibility = Visibility.Visible;
+        if (!IsVisible)
+            _tray.ShowUpdate($"새 버전 {version}이 나왔습니다. 눌러서 설정 창을 여세요.");
+    }
+
+    private void OnDownloadUpdate(object sender, RoutedEventArgs e)
+    {
+        StatusText.Text = _updateChecker.OpenDownloadPage()
+            ? "다운로드 페이지를 열었습니다. 설치하기 전에 트레이 메뉴의 '종료'로 앱을 꺼 주세요."
+            : "다운로드 페이지를 열지 못했습니다.";
+    }
+
+    // ── 시작 프로그램 ─────────────────────────
+
+    private void RefreshStartup()
+    {
+        var enabled = _startup.IsEnabled;
+        StartupToggle.IsChecked = enabled;
+        StartupToggle.Content = enabled ? "Windows 시작 시 실행: 켜짐" : "Windows 시작 시 실행: 꺼짐";
+    }
+
+    private void OnStartupToggle(object sender, RoutedEventArgs e)
+    {
+        var enable = StartupToggle.IsChecked == true;
+        var changed = _startup.SetEnabled(enable);
+        RefreshStartup();
+        StatusText.Text = !changed
+            ? "시작 프로그램 설정을 바꾸지 못했습니다."
+            : enable ? "시작 프로그램에 등록했습니다. Windows에 로그인하면 트레이에서 실행됩니다." : "시작 프로그램에서 뺐습니다.";
+    }
+
+    private void RefreshRepeatMinutes() => RepeatMinutesText.Text = $"{_blockedWatcher.Warning.RepeatMinutes}분";
+
+    // ── 설정 저장 ─────────────────────────────
+
+    private void RefreshSaveState()
+    {
+        var unsaved = _saver.HasUnsavedChanges;
+        SaveSettingsButton.IsEnabled = unsaved;
+        SaveStateText.Text = unsaved ? "● 저장하지 않은 변경" : "저장됨";
+        SaveStateText.Foreground = (System.Windows.Media.Brush)FindResource(unsaved ? "Fui.Warning" : "Fui.TextDim");
+    }
+
+    private void OnSaveSettings(object sender, RoutedEventArgs e) => SaveSettings();
+
+    private bool SaveSettings()
+    {
+        var saved = _saver.Save();
+        StatusText.Text = saved
+            ? $"설정을 저장했습니다: {_saver.FolderPath}"
+            : "저장하지 못했습니다. 실행 폴더에 쓰기 권한이 있는지 확인해 주세요.";
+        RefreshSaveState();
+        return saved;
+    }
+
+    /// <summary>
+    /// X 버튼(Alt+F4)은 창만 숨기고 앱은 알림 영역 아이콘으로 남는다(단축키·감시는 계속 동작).
+    /// 트레이 메뉴의 "종료"로 끌 때만 정말 닫는다. 이때 저장하지 않은 변경이 있으면 저장할지 묻고, 취소하면 끄지 않는다.
+    /// </summary>
+    private void OnClosing(object? sender, System.ComponentModel.CancelEventArgs e)
+    {
+        if (!_exiting)
+        {
+            e.Cancel = true;
+            Hide();
+            _tray.ShowHiddenHintOnce();
+            return;
+        }
+
+        if (_sessionEnding || !_saver.HasUnsavedChanges)
+            return;
+
+        OpenSettings(); // 숨겨져 있어도 무엇을 묻는지 보이게 한다.
+        var answer = MessageBox.Show(this, "저장하지 않은 설정 변경이 있습니다. 저장하고 끌까요?",
+            "종료", MessageBoxButton.YesNoCancel, MessageBoxImage.Question);
+        if (answer == MessageBoxResult.Cancel || (answer == MessageBoxResult.Yes && !SaveSettings()))
+        {
+            e.Cancel = true;
+            _exiting = false;
+        }
+    }
+
+    /// <summary>트레이 메뉴의 "종료": 앱을 끈다.</summary>
+    private void ExitApp()
+    {
+        _exiting = true;
+        Close();
     }
 
     private QuickSlotLayoutData Layout => _layoutSettings.Layout;
@@ -81,6 +249,7 @@ public partial class QuickSlotSettingsWindow : Window, ISettingsOpener
 
     private void RefreshTheme()
     {
+        _tray.SetColor(_theme.Theme.NeonColor);
         _refreshingThemes = true;
         try
         {
@@ -130,6 +299,20 @@ public partial class QuickSlotSettingsWindow : Window, ISettingsOpener
         return new[] { basic, work };
     }
 
+    /// <summary>창을 띄우지 않고 트레이에만 둔 채 시작한다(Windows 시작 프로그램으로 켜졌을 때).</summary>
+    public void StartInTray() => StartWatcher();
+
+    private bool _watcherStarted;
+
+    /// <summary>금지 프로그램 감시를 한 번만 시작한다.</summary>
+    private void StartWatcher()
+    {
+        if (_watcherStarted)
+            return;
+        _watcherStarted = true;
+        _blockedWatcher.Start();
+    }
+
     /// <inheritdoc />
     public void OpenSettings()
     {
@@ -147,8 +330,15 @@ public partial class QuickSlotSettingsWindow : Window, ISettingsOpener
 
     private void OnClosed(object? sender, EventArgs e)
     {
+        _saveStateTimer.Stop();
+        _blockedWatcher.Dispose();
+        foreach (var window in Application.Current.Windows.OfType<BlockedWarningWindow>().ToList())
+            window.Close();
         _popup.Close();
         _globalHotkey.Dispose();
+        _tray.Dispose();
+        // 숨겨진 창이 남아 있어도 앱을 끝낸다.
+        Application.Current.Shutdown();
     }
 
     // ── 모드 ──────────────────────────────────
@@ -215,7 +405,7 @@ public partial class QuickSlotSettingsWindow : Window, ISettingsOpener
     {
         var mode = _viewMode;
         var answer = MessageBox.Show(this,
-            $"'{mode.Name}' 모드를 삭제할까요?\n슬롯 {mode.Slots.Count}개와 실행·종료 매크로도 함께 삭제됩니다.",
+            $"'{mode.Name}' 모드를 삭제할까요?\n슬롯 {mode.Slots.Count}개와 실행 매크로, 종료·금지 프로그램도 함께 삭제됩니다.",
             "모드 삭제", MessageBoxButton.OKCancel, MessageBoxImage.Warning);
         if (answer != MessageBoxResult.OK || !_switcher.RemoveMode(mode))
             return;
@@ -228,7 +418,14 @@ public partial class QuickSlotSettingsWindow : Window, ISettingsOpener
 
     private void OnSwitchMode(object sender, RoutedEventArgs e)
     {
-        var results = _switcher.SwitchTo(_viewMode);
+        var target = _viewMode;
+        if (target == _switcher.Current)
+            return;
+
+        // 이전 모드의 종료 프로그램 알림이 닫혀야 다음 모드의 실행 매크로를 실행한다(종료와 실행이 겹치지 않도록).
+        EndProgramWindow.ShowAndWait(this, _programChecker, _switcher.Current, target);
+        _viewMode = target;
+        var results = _switcher.SwitchTo(target);
         RefreshModes();
 
         var failed = results.Count(r => !r.Success);
@@ -344,6 +541,10 @@ public partial class QuickSlotSettingsWindow : Window, ISettingsOpener
             case "List": _layoutSettings.SetListCount(Layout.ListCount + delta); break;
             case "Columns": _layoutSettings.SetGridSize(Layout.GridColumns + delta, Layout.GridRows); break;
             case "Rows": _layoutSettings.SetGridSize(Layout.GridColumns, Layout.GridRows + delta); break;
+            case "Repeat":
+                _blockedWatcher.SetRepeatMinutes(_blockedWatcher.Warning.RepeatMinutes + delta);
+                RefreshRepeatMinutes();
+                return;
         }
         ApplyLayout();
     }
@@ -431,6 +632,13 @@ public partial class QuickSlotSettingsWindow : Window, ISettingsOpener
         if (_capturingHotkey)
         {
             CaptureHotkey(e);
+            return;
+        }
+
+        if (e.Key == Key.S && Keyboard.Modifiers == ModifierKeys.Control)
+        {
+            SaveSettings();
+            e.Handled = true;
             return;
         }
 

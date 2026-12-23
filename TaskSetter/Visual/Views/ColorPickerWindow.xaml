@@ -1,0 +1,104 @@
+<Window x:Class="TaskSetter.Visual.Views.ColorPickerWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="색상 선택"
+        SizeToContent="WidthAndHeight" ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Style="{StaticResource FuiWindow}">
+    <StackPanel Margin="16,12,16,14">
+        <StackPanel Orientation="Horizontal">
+            <!-- 채도(가로) · 밝기(세로) -->
+            <Grid x:Name="SvArea" Width="220" Height="220" ClipToBounds="True" Cursor="Cross"
+                  MouseLeftButtonDown="OnSvDown" MouseMove="OnSvMove" MouseLeftButtonUp="OnDragUp">
+                <Rectangle>
+                    <Rectangle.Fill>
+                        <SolidColorBrush x:Name="HueFill" Color="Red" />
+                    </Rectangle.Fill>
+                </Rectangle>
+                <Rectangle>
+                    <Rectangle.Fill>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                            <GradientStop Color="White" Offset="0" />
+                            <GradientStop Color="#00FFFFFF" Offset="1" />
+                        </LinearGradientBrush>
+                    </Rectangle.Fill>
+                </Rectangle>
+                <Rectangle>
+                    <Rectangle.Fill>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                            <GradientStop Color="#00000000" Offset="0" />
+                            <GradientStop Color="Black" Offset="1" />
+                        </LinearGradientBrush>
+                    </Rectangle.Fill>
+                </Rectangle>
+                <Canvas IsHitTestVisible="False">
+                    <Ellipse x:Name="SvMarker" Width="12" Height="12" Stroke="White" StrokeThickness="2">
+                        <Ellipse.Effect>
+                            <DropShadowEffect ShadowDepth="0" BlurRadius="3" Color="Black" />
+                        </Ellipse.Effect>
+                    </Ellipse>
+                </Canvas>
+                <Border BorderBrush="{DynamicResource Fui.NeonDim}" BorderThickness="1" IsHitTestVisible="False" />
+            </Grid>
+
+            <!-- 색조 -->
+            <Grid x:Name="HueArea" Width="22" Height="220" Margin="10,0,0,0" ClipToBounds="True" Cursor="Hand"
+                  MouseLeftButtonDown="OnHueDown" MouseMove="OnHueMove" MouseLeftButtonUp="OnDragUp">
+                <Rectangle>
+                    <Rectangle.Fill>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                            <GradientStop Color="#FF0000" Offset="0" />
+                            <GradientStop Color="#FFFF00" Offset="0.1667" />
+                            <GradientStop Color="#00FF00" Offset="0.3333" />
+                            <GradientStop Color="#00FFFF" Offset="0.5" />
+                            <GradientStop Color="#0000FF" Offset="0.6667" />
+                            <GradientStop Color="#FF00FF" Offset="0.8333" />
+                            <GradientStop Color="#FF0000" Offset="1" />
+                        </LinearGradientBrush>
+                    </Rectangle.Fill>
+                </Rectangle>
+                <Canvas IsHitTestVisible="False">
+                    <Rectangle x:Name="HueMarker" Width="22" Height="4" Stroke="White" StrokeThickness="1"
+                               Fill="#55000000" />
+                </Canvas>
+                <Border BorderBrush="{DynamicResource Fui.NeonDim}" BorderThickness="1" IsHitTestVisible="False" />
+            </Grid>
+
+            <!-- 미리 보기 · 값 -->
+            <StackPanel Width="140" Margin="14,0,0,0">
+                <TextBlock Style="{StaticResource Fui.Label}" Text="// PREVIEW" />
+                <Grid Height="56" Margin="0,0,0,12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition />
+                        <ColumnDefinition />
+                    </Grid.ColumnDefinitions>
+                    <Border Grid.Column="0" BorderBrush="{DynamicResource Fui.NeonDim}" BorderThickness="1,1,0,1"
+                            ToolTip="이전 색">
+                        <Border.Background>
+                            <SolidColorBrush x:Name="OldFill" />
+                        </Border.Background>
+                    </Border>
+                    <Border Grid.Column="1" BorderBrush="{DynamicResource Fui.Neon}" BorderThickness="1"
+                            ToolTip="새 색">
+                        <Border.Background>
+                            <SolidColorBrush x:Name="NewFill" />
+                        </Border.Background>
+                    </Border>
+                </Grid>
+                <DockPanel Margin="0,0,0,4">
+                    <TextBlock Style="{StaticResource Fui.Hint}" Text="이전" />
+                    <TextBlock Style="{StaticResource Fui.Hint}" Text="새 색" HorizontalAlignment="Right" />
+                </DockPanel>
+
+                <TextBlock Style="{StaticResource Fui.Label}" Text="HEX" Margin="0,8,0,4" />
+                <TextBox x:Name="HexBox" MaxLength="7" TextChanged="OnHexChanged" />
+                <TextBlock x:Name="RgbText" Style="{StaticResource Fui.Hint}" Margin="0,6,0,0" />
+            </StackPanel>
+        </StackPanel>
+
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
+            <Button Content="적용" IsDefault="True" Click="OnApply" Margin="0,0,6,0" MinWidth="70" />
+            <Button Content="취소" IsCancel="True" MinWidth="70" />
+        </StackPanel>
+    </StackPanel>
+</Window>

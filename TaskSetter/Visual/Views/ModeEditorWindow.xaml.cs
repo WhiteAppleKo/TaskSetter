@@ -8,8 +8,8 @@ using TaskSetter.Logic.QuickUI;
 namespace TaskSetter.Visual.Views;
 
 /// <summary>
-/// 모드 하나의 이름과 실행·종료 매크로를 고치는 창. 바꾼 내용은 바로 모드에 반영된다.
-/// 이름과 매크로 목록은 IModeEditor로, 매크로 하나의 내용은 슬롯 편집 창(IQuickSlotEditor)으로 바꾼다.
+/// 모드 하나의 이름, 실행 매크로, 종료·금지 프로그램을 고치는 창. 바꾼 내용은 바로 모드에 반영된다.
+/// 이름·매크로 목록·프로그램 목록은 IModeEditor로, 매크로 하나의 내용은 슬롯 편집 창(IQuickSlotEditor)으로 바꾼다.
 /// </summary>
 public partial class ModeEditorWindow : Window
 {
@@ -21,6 +21,7 @@ public partial class ModeEditorWindow : Window
     private ModeEditorWindow(ModeData mode, IModeEditor modeEditor, IQuickSlotEditor slotEditor)
     {
         InitializeComponent();
+        WindowSizeKeeper.Attach(this, "ModeEditor"); // 지난번 크기로 연다
 
         _mode = mode;
         _modeEditor = modeEditor;
@@ -29,6 +30,8 @@ public partial class ModeEditorWindow : Window
 
         NameBox.Text = mode.Name;
         RefreshLists();
+        RefreshPrograms(EndList, _mode.EndPrograms);
+        RefreshPrograms(BlockedList, _mode.BlockedPrograms);
         Loaded += (_, _) => NameBox.Focus();
     }
 
@@ -52,13 +55,45 @@ public partial class ModeEditorWindow : Window
 
     // ── 매크로 목록 ───────────────────────────
 
-    private ListBox ListFor(object sender)
-        => (((FrameworkElement)sender).Tag as string ?? "").StartsWith("End") ? EndList : StartList;
+    private void RefreshLists(QuickSlotData? select = null) => Fill(StartList, _mode.StartMacros, select);
 
-    private void RefreshLists(QuickSlotData? select = null)
+    // ── 종료·금지 프로그램 ────────────────────
+
+    /// <summary>프로그램 목록 한 줄. MacroTemplate과 같은 항목 이름을 쓴다.</summary>
+    private record ProgramRow(string Number, System.Windows.Media.ImageSource? Icon, string Name, string Link,
+        ProgramData Program);
+
+    private static void RefreshPrograms(ListBox list, List<ProgramData> programs, ProgramData? select = null)
     {
-        Fill(StartList, _mode.StartMacros, select);
-        Fill(EndList, _mode.EndMacros, select);
+        var rows = programs
+            .Select((p, i) => new ProgramRow((i + 1).ToString(), ShellIconReader.Read(p.AppLink), p.Name, p.AppLink, p))
+            .ToList();
+        list.ItemsSource = rows;
+        list.SelectedItem = rows.FirstOrDefault(r => r.Program == select);
+    }
+
+    private void OnAddEnd(object sender, RoutedEventArgs e)
+    {
+        if (_modeEditor.PickEndProgram(_mode) is { } program)
+            RefreshPrograms(EndList, _mode.EndPrograms, program);
+    }
+
+    private void OnDeleteEnd(object sender, RoutedEventArgs e)
+    {
+        if (EndList.SelectedItem is ProgramRow row && _modeEditor.RemoveEndProgram(_mode, row.Program))
+            RefreshPrograms(EndList, _mode.EndPrograms);
+    }
+
+    private void OnAddBlocked(object sender, RoutedEventArgs e)
+    {
+        if (_modeEditor.PickBlockedProgram(_mode) is { } program)
+            RefreshPrograms(BlockedList, _mode.BlockedPrograms, program);
+    }
+
+    private void OnDeleteBlocked(object sender, RoutedEventArgs e)
+    {
+        if (BlockedList.SelectedItem is ProgramRow row && _modeEditor.RemoveBlockedProgram(_mode, row.Program))
+            RefreshPrograms(BlockedList, _mode.BlockedPrograms);
     }
 
     private static void Fill(ListBox list, List<QuickSlotData> macros, QuickSlotData? select)
@@ -78,16 +113,13 @@ public partial class ModeEditorWindow : Window
         if (macro == null)
             return;
 
-        if (ListFor(sender) == EndList)
-            _modeEditor.AddEndMacro(_mode, macro);
-        else
-            _modeEditor.AddStartMacro(_mode, macro);
+        _modeEditor.AddStartMacro(_mode, macro);
         RefreshLists(macro);
     }
 
     private void OnEditMacro(object sender, RoutedEventArgs e)
     {
-        if (Selected(ListFor(sender)) is not { } selected)
+        if (Selected(StartList) is not { } selected)
             return;
 
         if (QuickSlotEditorWindow.ShowEdit(this, _slotEditor, selected) is { } macro)
@@ -98,13 +130,13 @@ public partial class ModeEditorWindow : Window
 
     private void OnDeleteMacro(object sender, RoutedEventArgs e)
     {
-        if (Selected(ListFor(sender)) is { } selected && _modeEditor.RemoveMacro(_mode, selected))
+        if (Selected(StartList) is { } selected && _modeEditor.RemoveMacro(_mode, selected))
             RefreshLists();
     }
 
     private void OnMoveMacro(object sender, RoutedEventArgs e)
     {
-        if (Selected(ListFor(sender)) is not { } selected)
+        if (Selected(StartList) is not { } selected)
             return;
 
         var offset = int.Parse(((string)((FrameworkElement)sender).Tag).Split(':')[1]);

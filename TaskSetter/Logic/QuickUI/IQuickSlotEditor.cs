@@ -35,6 +35,15 @@ public interface IQuickSlotEditor
     /// <summary>실행 대상을 직접 입력한다(URL 등).</summary>
     void SetShortcutLink(string link);
 
+    /// <summary>지금 실행 대상을 관리자 권한으로 실행할 수 있는지. 문서·폴더·URL이면 false.</summary>
+    bool CanRunAsAdmin { get; }
+
+    /// <summary>관리자 권한으로 실행할지 정한다. 지원하지 않는 대상이면 저장할 때 꺼진다.</summary>
+    void SetRunAsAdmin(bool runAsAdmin);
+
+    /// <summary>관리자 권한으로 실행할 때 그 프로그램이 이미 켜져 있으면 어떻게 할지 정한다.</summary>
+    void SetWhenRunning(E_RunningAction action);
+
     /// <summary>
     /// 설치된 앱 목록에서 실행할 프로그램을 고른다. 이름이 비어 있으면 앱 이름으로 채운다.
     /// 실행 대상은 shell:AppsFolder\{앱ID} 형식으로 저장되어 설치 경로가 바뀌어도 열린다.

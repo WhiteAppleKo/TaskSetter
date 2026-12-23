@@ -65,6 +65,7 @@ public partial class QuickSlotEditorWindow : Window
             SetTextIfDifferent(NameBox, draft.Name);
             SetTextIfDifferent(DescriptionBox, draft.Description);
             SetTextIfDifferent(LinkBox, draft.ShortcutLink);
+            RefreshRunAsAdmin(draft);
             RefreshIcon(draft);
             ErrorText.Visibility = Visibility.Collapsed;
         }
@@ -72,6 +73,31 @@ public partial class QuickSlotEditorWindow : Window
         {
             _refreshing = false;
         }
+    }
+
+    private void RefreshRunAsAdmin(QuickSlotData draft)
+    {
+        var supported = _editor.CanRunAsAdmin;
+        var isOn = supported && draft.RunAsAdmin;
+
+        RunAsAdminToggle.IsEnabled = supported;
+        RunAsAdminToggle.IsChecked = isOn;
+        RunAsAdminToggle.Content = isOn ? "관리자 권한으로 실행: 켜짐" : "관리자 권한으로 실행: 꺼짐";
+        RunAsAdminText.Text = !supported ? "프로그램만 관리자 권한으로 실행할 수 있습니다. (문서·폴더·URL 제외)"
+            : isOn ? "관리자 권한으로 실행합니다. 권한 확인 창은 Windows UAC 설정에 따라 뜨지 않을 수 있습니다."
+            : "더블클릭한 것처럼 일반 권한으로 실행합니다.";
+
+        // 이미 켜져 있을 때의 동작은 관리자 권한 실행일 때만 고른다.
+        WhenRunningPanel.Visibility = isOn ? Visibility.Visible : Visibility.Collapsed;
+        BringToFrontRadio.IsChecked = draft.WhenRunning == E_RunningAction.BringToFront;
+        RunNewRadio.IsChecked = draft.WhenRunning == E_RunningAction.RunNew;
+        RestartRadio.IsChecked = draft.WhenRunning == E_RunningAction.Restart;
+        WhenRunningText.Text = draft.WhenRunning switch
+        {
+            E_RunningAction.RunNew => "켜져 있어도 관리자 권한으로 새로 실행합니다. 하나만 실행되는 프로그램은 기존 창으로 넘어가 권한이 그대로입니다.",
+            E_RunningAction.Restart => "일반 권한으로 켜져 있으면 창을 닫고 관리자 권한으로 다시 실행합니다. 닫히지 않으면 실행하지 않습니다.",
+            _ => "새로 실행하지 않고 켜져 있는 창을 앞으로 가져옵니다. 권한은 처음 켤 때 그대로입니다.",
+        };
     }
 
     private void RefreshIcon(QuickSlotData draft)
@@ -117,6 +143,18 @@ public partial class QuickSlotEditorWindow : Window
     private void OnLinkChanged(object sender, TextChangedEventArgs e)
     {
         if (!_refreshing) _editor.SetShortcutLink(LinkBox.Text);
+    }
+
+    private void OnRunAsAdminChanged(object sender, RoutedEventArgs e)
+    {
+        if (!_refreshing) _editor.SetRunAsAdmin(RunAsAdminToggle.IsChecked == true);
+    }
+
+    private void OnWhenRunningChecked(object sender, RoutedEventArgs e)
+    {
+        if (!_refreshing && (sender as FrameworkElement)?.Tag is string tag
+            && Enum.TryParse<E_RunningAction>(tag, out var action))
+            _editor.SetWhenRunning(action);
     }
 
     private void OnPickIconPath(object sender, RoutedEventArgs e) => _editor.PickIcon(E_IconSource.FilePath);

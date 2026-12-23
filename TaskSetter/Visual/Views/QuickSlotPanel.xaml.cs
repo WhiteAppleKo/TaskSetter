@@ -140,8 +140,41 @@ public partial class QuickSlotPanel : UserControl
         if (next == _page)
             return;
 
+        // 칸을 새로 만들면 포커스가 사라지므로, 방향키를 계속 쓸 수 있게 목록으로 되돌린다.
+        var hadFocus = SlotList.IsKeyboardFocusWithin;
         _page = next;
         Refresh(null);
+        if (hadFocus)
+            SlotList.Focus();
+    }
+
+    /// <summary>방향키로 칸을 옮긴다. 페이지 끝을 넘으면 다음/이전 페이지로 이어진다.</summary>
+    /// <param name="step">옮길 칸 수. 좌우는 ±1, 위아래는 ±열 수.</param>
+    private void MoveSelection(int step)
+    {
+        var perPage = _layout.SlotsPerPage;
+        var current = SlotList.SelectedIndex;
+        var target = current < 0 ? 0 : current + step;
+
+        if (target < 0)
+        {
+            if (_page == 0)
+                return;
+            ChangePage(-1);
+            target += perPage;
+        }
+        else if (target >= perPage)
+        {
+            if (_page >= PageCount - 1)
+                return;
+            ChangePage(1);
+            // 다음 페이지의 그 칸이 비어 있으면 마지막 슬롯에 놓는다.
+            target = Math.Min(target - perPage, _slots.Count - 1 - _page * perPage);
+        }
+
+        SlotList.SelectedIndex = target;
+        SlotList.UpdateLayout(); // 새 페이지의 칸이 만들어져야 포커스를 줄 수 있다.
+        FocusSlots();
     }
 
     private void OnPrevPage(object sender, RoutedEventArgs e) => ChangePage(-1);
@@ -160,6 +193,27 @@ public partial class QuickSlotPanel : UserControl
     {
         if (SlotList.SelectedItem is QuickSlotRow row)
             RowActivated?.Invoke(row);
+    }
+
+    /// <summary>ListBox 기본 방향키 이동은 페이지 안에서 멈추므로 먼저 받아 처리한다.</summary>
+    private void OnSlotPreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (Keyboard.Modifiers != ModifierKeys.None)
+            return;
+
+        var step = e.Key switch
+        {
+            Key.Right => 1,
+            Key.Left => -1,
+            Key.Down => _layout.Columns,
+            Key.Up => -_layout.Columns,
+            _ => 0,
+        };
+        if (step == 0)
+            return;
+
+        MoveSelection(step);
+        e.Handled = true;
     }
 
     private void OnSlotKeyDown(object sender, KeyEventArgs e)

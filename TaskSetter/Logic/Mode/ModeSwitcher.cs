@@ -9,16 +9,17 @@ public class ModeSwitcher : IModeSwitcher
     private readonly List<ModeData> _modes;
     private readonly IMacroRunner _runner;
 
-    /// <param name="modes">모드 목록. 비어 있으면 안 된다. 첫 번째 모드가 시작 모드가 된다(시작할 때는 매크로를 실행하지 않는다).</param>
-    /// <param name="runner">종료·실행 매크로를 실행할 때 쓴다.</param>
-    public ModeSwitcher(IEnumerable<ModeData> modes, IMacroRunner runner)
+    /// <param name="modes">모드 목록. 비어 있으면 안 된다.</param>
+    /// <param name="runner">실행 매크로를 실행할 때 쓴다.</param>
+    /// <param name="currentIndex">시작 모드의 위치(저장된 현재 모드). 시작할 때는 매크로를 실행하지 않는다.</param>
+    public ModeSwitcher(IEnumerable<ModeData> modes, IMacroRunner runner, int currentIndex = 0)
     {
         _modes = modes.ToList();
         _runner = runner;
         if (_modes.Count == 0)
             throw new ArgumentException("모드가 하나 이상 있어야 합니다.", nameof(modes));
 
-        Current = _modes[0];
+        Current = _modes[Math.Clamp(currentIndex, 0, _modes.Count - 1)];
     }
 
     public IReadOnlyList<ModeData> Modes => _modes;
@@ -48,7 +49,6 @@ public class ModeSwitcher : IModeSwitcher
             return Array.Empty<MacroResult>();
 
         var results = new List<MacroResult>();
-        RunAll(Current.EndMacros, results);
         Current = mode;
         RunAll(mode.StartMacros, results);
 

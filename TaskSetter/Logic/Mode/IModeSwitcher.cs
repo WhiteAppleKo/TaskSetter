@@ -7,7 +7,8 @@ public record MacroResult(QuickSlotData Macro, bool Success);
 
 /// <summary>
 /// 모드 목록을 들고, 현재 모드를 바꾼다.
-/// 바꿀 때는 이전 모드의 EndMacros → 새 모드의 StartMacros 순서로, 각 목록은 위에서부터 실행한다.
+/// 바꿀 때는 새 모드의 StartMacros를 위에서부터 실행한다.
+/// 이전 모드의 종료 프로그램(EndPrograms) 확인은 바꾸기 전에 IProgramChecker로 따로 한다.
 /// </summary>
 public interface IModeSwitcher
 {
@@ -26,7 +27,7 @@ public interface IModeSwitcher
     /// <returns>지웠으면 true.</returns>
     bool RemoveMode(ModeData mode);
 
-    /// <summary>모드를 바꾸고 종료·실행 매크로를 순서대로 실행한다. 이미 현재 모드면 아무것도 하지 않는다.</summary>
+    /// <summary>모드를 바꾸고 새 모드의 실행 매크로를 순서대로 실행한다. 이미 현재 모드면 아무것도 하지 않는다.</summary>
     /// <returns>실행한 매크로마다의 결과(실행 순서대로).</returns>
     IReadOnlyList<MacroResult> SwitchTo(ModeData mode);
 }
