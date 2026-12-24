@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using TaskSetter.Data.Definitions;
+using TaskSetter.Logic.Mode;
 using TaskSetter.Logic.QuickUI;
 
 namespace TaskSetter.Logic.Macro;
@@ -34,38 +35,29 @@ public static class ShortcutMacro
     /// 슬롯을 실행한다. 관리자 권한 슬롯은 그 프로그램이 이미 켜져 있으면 WhenRunning에 따라
     /// 앞으로 가져오거나, 새로 실행하거나, 닫고 관리자 권한으로 다시 실행한다.
     /// </summary>
+    /// <param name="programs">재시작할 때 실행 중인 프로그램을 찾아 끝낸다.</param>
     /// <returns>
     /// 실행(또는 앞으로 가져오기)에 성공하면 true. 경로가 비었거나 열 수 없거나, 권한 확인 창(UAC)에서 거절하거나,
     /// 다시 실행하려는 프로그램이 닫히지 않으면 false.
     /// </returns>
-    public static bool Execute(QuickSlotData slot)
+    public static bool Execute(QuickSlotData slot, IProgramChecker programs)
     {
         if (string.IsNullOrWhiteSpace(slot.ShortcutLink))
             return false;
 
         if (slot.RunAsAdmin && slot.WhenRunning != E_RunningAction.RunNew && CanRunAsAdmin(slot.ShortcutLink))
         {
-            var running = RunningProgram.Find(slot.ShortcutLink);
-            try
+            // 켜져 있는 프로그램의 권한은 올릴 수 없으므로 끝내고 새로 실행한다. 창이 닫히지 않으면 실행하지 않는다.
+            var program = new ProgramData(slot.Name, slot.ShortcutLink);
+            if (slot.WhenRunning == E_RunningAction.Restart && programs.IsRunningWithoutAdmin(program))
             {
-                if (running.Count > 0)
-                {
-                    if (slot.WhenRunning == E_RunningAction.Restart && running.Any(p => !RunningProgram.IsElevated(p)))
-                    {
-                        // 켜져 있는 프로그램의 권한은 올릴 수 없으므로 닫고 새로 실행한다. 닫히지 않으면 실행하지 않는다.
-                        if (!RunningProgram.Close(running))
-                            return false;
-                    }
-                    else if (RunningProgram.BringToFront(running))
-                    {
-                        return true;
-                    }
-                    // 창이 없으면(트레이에만 있는 등) 새로 실행해서 프로그램이 직접 창을 띄우게 한다.
-                }
+                if (!programs.Exit(program, force: false))
+                    return false;
             }
-            finally
+            // 창이 없으면(트레이에만 있는 등) 새로 실행해서 프로그램이 직접 창을 띄우게 한다.
+            else if (RunningProgram.BringToFront(slot.ShortcutLink))
             {
-                running.ForEach(p => p.Dispose());
+                return true;
             }
         }
 

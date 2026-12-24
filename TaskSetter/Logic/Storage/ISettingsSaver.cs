@@ -9,7 +9,7 @@ public interface ISettingsSaver
     /// <summary>저장 폴더(Data\Storage).</summary>
     string FolderPath { get; }
 
-    /// <summary>마지막으로 저장(또는 불러온) 뒤 바뀐 것이 있는지.</summary>
+    /// <summary>마지막으로 저장(또는 불러온) 뒤 바뀐 것이 있는지. 현재 모드를 바꾼 것은 치지 않는다(전환할 때 따로 기억한다).</summary>
     bool HasUnsavedChanges { get; }
 
     /// <summary>지금 설정을 모두 저장한다.</summary>

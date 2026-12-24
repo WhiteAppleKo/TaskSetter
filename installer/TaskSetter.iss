@@ -3,7 +3,7 @@
 ; Non-commercial use only.
 
 #define MyAppName "TaskSetter"
-#define MyAppVersion "1.0.0"
+#define MyAppVersion "1.1.2"
 #define MyAppPublisher "Dost"
 #define MyAppURL "https://github.com/WhiteAppleKo/TaskSetter"
 #define MyAppExeName "TaskSetter.exe"
@@ -36,9 +36,8 @@ ArchitecturesInstallIn64BitMode=x64compatible
 ChangesAssociations=yes
 DisableProgramGroupPage=yes
 ; Uncomment the following line to run in non administrative install mode (install for current user only).
-;PrivilegesRequired=lowest
-OutputDir=C:\Users\kot77\RiderProjects\TaskSetter\Installer\output
-OutputBaseFilename=TaskSetter-Setup-1.0.0
+PrivilegesRequired=lowest
+OutputBaseFilename=TaskSetter-Setup-1.1.2
 SolidCompression=yes
 WizardStyle=modern dynamic
 

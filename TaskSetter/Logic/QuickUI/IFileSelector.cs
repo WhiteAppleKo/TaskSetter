@@ -1,3 +1,5 @@
+using TaskSetter.Data.Definitions;
+
 namespace TaskSetter.Logic.QuickUI;
 
 /// <summary>
@@ -17,4 +19,10 @@ public interface IFileSelector
 
     /// <returns>설치된 앱 목록에서 고른 앱. 취소하면 null.</returns>
     InstalledApp? SelectInstalledApp();
+
+    /// <returns>설치된 앱 목록에서 고른 앱(여러 개 가능). 취소하면 빈 목록.</returns>
+    IReadOnlyList<InstalledApp> SelectInstalledApps();
+
+    /// <returns>지금 실행 중인 프로그램 목록에서 고른 프로그램(여러 개 가능). 취소하면 빈 목록.</returns>
+    IReadOnlyList<ProgramData> SelectRunningPrograms();
 }

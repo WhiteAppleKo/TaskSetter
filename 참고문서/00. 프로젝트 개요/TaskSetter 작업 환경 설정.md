@@ -37,11 +37,11 @@ TaskSetter/
 │  ├─ Definitions/   데이터 정의 (QuickSlotData, ModeData, ThemeData …)
 │  └─ Storage/       데이터 저장: JSON 파일로 저장하고 불러오는 코드
 ├─ Logic/
-│  ├─ QuickUI/       단축키, 슬롯 편집, 배치 설정, 설치된 앱 목록, 프로그램 분류
+│  ├─ QuickUI/       단축키, 슬롯 편집, 배치 설정, 설치된 앱 목록, 실행 중인 프로그램 목록, 프로그램 분류
 │  ├─ Theme/         테마 적용과 교체, 글자 색 자동 계산
 │  ├─ Mode/          모드 전환·편집, 종료·금지 프로그램 확인
 │  ├─ Macro/         매크로 실행(바로가기), 실행 중인 프로그램 찾기
-│  ├─ Storage/       앱 전체 설정, 설정 저장 버튼, 창 크기 기억
+│  ├─ Storage/       앱 전체 설정, 설정 저장 버튼, 창 크기 기억, 설치 폴더 열기
 │  ├─ Startup/       Windows 시작 프로그램 등록
 │  └─ Update/        GitHub 최신 릴리스 확인
 ├─ Visual/

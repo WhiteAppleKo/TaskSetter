@@ -1,4 +1,5 @@
 using TaskSetter.Data.Definitions;
+using TaskSetter.Logic.Mode;
 
 namespace TaskSetter.Logic.Macro;
 
@@ -8,5 +9,13 @@ namespace TaskSetter.Logic.Macro;
 /// </summary>
 public class ShortcutMacroRunner : IMacroRunner
 {
-    public bool Execute(QuickSlotData macro) => ShortcutMacro.Execute(macro);
+    private readonly IProgramChecker _programs;
+
+    /// <param name="programs">재시작할 프로그램을 찾아 끝낼 때 쓴다.</param>
+    public ShortcutMacroRunner(IProgramChecker programs)
+    {
+        _programs = programs;
+    }
+
+    public bool Execute(QuickSlotData macro) => ShortcutMacro.Execute(macro, _programs);
 }

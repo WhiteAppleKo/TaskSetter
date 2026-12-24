@@ -37,7 +37,7 @@
         <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
             <Button DockPanel.Dock="Right" Content="닫기" IsCancel="True" Click="OnClose" Margin="0" />
             <TextBlock Style="{StaticResource Fui.Hint}" VerticalAlignment="Center" TextWrapping="Wrap"
-                       Text="모드를 바꿀 때 이전 모드의 종료 프로그램이 실행 중이면 알림 창을 띄우고, 그 창이 닫힌 뒤 새 모드의 실행 매크로를 위에서부터 실행합니다. 종료·금지 프로그램은 알리기만 하고 직접 닫지는 않습니다." />
+                       Text="모드를 바꿀 때 이전 모드의 종료 프로그램이 실행 중이면 알림 창을 띄우고, 그 창이 닫힌 뒤 새 모드의 실행 매크로를 위에서부터 실행합니다. 종료·금지 프로그램은 알리기만 하고 저절로 닫지는 않습니다." />
         </DockPanel>
 
         <UniformGrid Columns="3">
@@ -45,7 +45,10 @@
             <DockPanel Margin="0,0,8,0">
                 <TextBlock DockPanel.Dock="Top" Style="{StaticResource Fui.Label}" Text="// 실행 매크로 (모드 시작 시)" />
                 <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,6">
-                    <Button Content="+ 추가" Tag="Start" Click="OnAddMacro" />
+                    <Button Content="+ 추가" Tag="Start" Click="OnAddMacro"
+                            ToolTip="파일·폴더·URL·프로그램 하나를 이름과 옵션까지 정해 추가합니다" />
+                    <Button x:Name="AddProgramsButton" Content="+ 프로그램" Click="OnAddPrograms"
+                            ToolTip="설치된 앱 목록에서 여러 개를 골라 한 번에 추가합니다" />
                     <Button Content="편집" Tag="Start" Click="OnEditMacro" />
                     <Button Content="삭제" Tag="Start" Click="OnDeleteMacro" />
                     <Button Content="▲" Tag="Start:-1" Click="OnMoveMacro" />
@@ -62,7 +65,8 @@
             <DockPanel Margin="8,0,8,0">
                 <TextBlock DockPanel.Dock="Top" Style="{StaticResource Fui.Label}" Text="// 종료 프로그램 (모드를 나갈 때 알림)" />
                 <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,6">
-                    <Button Content="+ 추가" Click="OnAddEnd" ToolTip="설치된 앱 목록에서 고릅니다" />
+                    <Button Content="+ 실행 중" Click="OnAddEnd" ToolTip="지금 실행 중인 프로그램에서 고릅니다(여러 개 가능). 추가할 프로그램을 먼저 켜 두세요" />
+                    <Button Content="+ 설치된 앱" Click="OnAddInstalledEnd" ToolTip="설치된 앱 목록에서 고릅니다(여러 개 가능). 꺼져 있어도 등록할 수 있고, 켜져 있는지는 앱이 찾습니다" />
                     <Button Content="삭제" Click="OnDeleteEnd" />
                 </WrapPanel>
                 <Border Style="{StaticResource Fui.PanelBox}" Padding="4">
@@ -77,7 +81,7 @@
                 <TextBlock DockPanel.Dock="Top" Style="{StaticResource Fui.Label}" Text="// 금지 프로그램 (실행 중이면 경고)"
                            Foreground="{DynamicResource Fui.Warning}" />
                 <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,6">
-                    <Button Content="+ 추가" Click="OnAddBlocked" ToolTip="설치된 앱 목록에서 고릅니다" />
+                    <Button Content="+ 추가" Click="OnAddBlocked" ToolTip="설치된 앱 목록에서 고릅니다(여러 개 가능)" />
                     <Button Content="삭제" Click="OnDeleteBlocked" />
                 </WrapPanel>
                 <Border Style="{StaticResource Fui.PanelBox}" Padding="4">

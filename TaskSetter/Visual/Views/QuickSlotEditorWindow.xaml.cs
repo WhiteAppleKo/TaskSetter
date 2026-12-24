@@ -95,7 +95,7 @@ public partial class QuickSlotEditorWindow : Window
         WhenRunningText.Text = draft.WhenRunning switch
         {
             E_RunningAction.RunNew => "켜져 있어도 관리자 권한으로 새로 실행합니다. 하나만 실행되는 프로그램은 기존 창으로 넘어가 권한이 그대로입니다.",
-            E_RunningAction.Restart => "일반 권한으로 켜져 있으면 창을 닫고 관리자 권한으로 다시 실행합니다. 닫히지 않으면 실행하지 않습니다.",
+            E_RunningAction.Restart => "일반 권한으로 켜져 있으면 끄고 관리자 권한으로 다시 실행합니다. 트레이에 있어도 끕니다. 런처로 켜는 프로그램은 같은 폴더에서 실행 중인 프로그램도 함께 끕니다. 창이 닫히지 않으면(저장 확인 등) 그대로 둡니다.",
             _ => "새로 실행하지 않고 켜져 있는 창을 앞으로 가져옵니다. 권한은 처음 켤 때 그대로입니다.",
         };
     }

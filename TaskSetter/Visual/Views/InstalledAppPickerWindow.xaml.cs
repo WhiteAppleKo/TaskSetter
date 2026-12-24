@@ -6,7 +6,7 @@ using TaskSetter.Logic.QuickUI;
 namespace TaskSetter.Visual.Views;
 
 /// <summary>
-/// 설치된 앱 목록에서 프로그램 하나를 고르는 창. 분류로 거르고, 이름으로 검색할 수 있다.
+/// 설치된 앱 목록에서 프로그램을 고르는 창. 하나만 또는 체크로 여러 개를 고른다. 분류로 거르고, 이름으로 검색할 수 있다.
 /// 분류는 "편집"으로 여는 분류 편집 창(CategoryEditorWindow)에서 만들고 프로그램을 넣는다.
 /// </summary>
 public partial class InstalledAppPickerWindow : Window
@@ -18,12 +18,20 @@ public partial class InstalledAppPickerWindow : Window
     private readonly IProgramCategories _categories;
     private IReadOnlyList<string> _categoryNames = [];
 
+    /// <summary>체크로 여러 개를 고르는 중이면 true.</summary>
+    private readonly bool _multiple;
+
     /// <summary>필터 드롭다운을 코드로 채우는 중이면 true. 이때 생기는 SelectionChanged는 무시한다.</summary>
     private bool _refreshing;
 
-    private InstalledAppPickerWindow(IReadOnlyList<InstalledApp> apps, IProgramCategories categories)
+    private InstalledAppPickerWindow(IReadOnlyList<InstalledApp> apps, IProgramCategories categories, bool multiple)
     {
         InitializeComponent();
+        _multiple = multiple;
+        AppList.Tag = multiple; // 체크 칸 표시
+        CheckAllPanel.Visibility = MultipleHint.Visibility = multiple ? Visibility.Visible : Visibility.Collapsed;
+        if (multiple)
+            _ = new RowChecker(AppList, RefreshSelection, () => DialogResult = true);
         WindowSizeKeeper.Attach(this, "ProgramPicker"); // 지난번 크기로 연다
         _apps = apps;
         _categories = categories;
@@ -33,9 +41,18 @@ public partial class InstalledAppPickerWindow : Window
         Loaded += (_, _) => SearchBox.Focus();
     }
 
-    /// <summary>앱 선택 창을 띄운다.</summary>
+    /// <summary>앱 하나를 고르는 창을 띄운다.</summary>
     /// <returns>고른 앱. 취소하면 null.</returns>
-    public static InstalledApp? Show(Window? owner, IInstalledAppProvider provider, IProgramCategories categories)
+    public static InstalledApp? Show(Window? owner, IInstalledAppProvider provider, IProgramCategories categories) =>
+        Show(owner, provider, categories, false).FirstOrDefault();
+
+    /// <summary>앱을 여러 개 고를 수 있는 창을 띄운다.</summary>
+    /// <returns>고른 앱(목록 순서). 취소하면 빈 목록.</returns>
+    public static IReadOnlyList<InstalledApp> ShowMultiple(Window? owner, IInstalledAppProvider provider,
+        IProgramCategories categories) => Show(owner, provider, categories, true);
+
+    private static IReadOnlyList<InstalledApp> Show(Window? owner, IInstalledAppProvider provider,
+        IProgramCategories categories, bool multiple)
     {
         IReadOnlyList<InstalledApp> apps;
         var previousCursor = Mouse.OverrideCursor;
@@ -49,9 +66,16 @@ public partial class InstalledAppPickerWindow : Window
             Mouse.OverrideCursor = previousCursor;
         }
 
-        var window = new InstalledAppPickerWindow(apps, categories) { Owner = owner };
-        return window.ShowDialog() == true ? window.SelectedApp : null;
+        var window = new InstalledAppPickerWindow(apps, categories, multiple) { Owner = owner };
+        return window.ShowDialog() == true ? window.SelectedApps : [];
     }
+
+    private List<InstalledAppRow> CheckedRows => _allApps.Where(r => r.IsChecked).ToList();
+
+    /// <summary>체크한 앱. 체크한 것이 없으면 목록에서 짚은 앱 하나.</summary>
+    private IReadOnlyList<InstalledApp> SelectedApps =>
+        CheckedRows is { Count: > 0 } rows ? rows.Select(r => r.App).ToList()
+        : SelectedApp is { } app ? [app] : [];
 
     private InstalledApp? SelectedApp => (AppList.SelectedItem as InstalledAppRow)?.App;
 
@@ -116,6 +140,7 @@ public partial class InstalledAppPickerWindow : Window
         CountText.Text = _allApps.Count == 0
             ? "설치된 앱 목록을 읽지 못했습니다."
             : $"{filtered.Count} / {_allApps.Count}개";
+        RefreshSelection();
     }
 
     private void OnSearchChanged(object sender, TextChangedEventArgs e) => ApplyFilter();
@@ -153,20 +178,41 @@ public partial class InstalledAppPickerWindow : Window
 
     // ── 선택 ──────────────────────────────────
 
-    private void OnSelectionChanged(object sender, SelectionChangedEventArgs e)
+    private void OnSelectionChanged(object sender, SelectionChangedEventArgs e) => RefreshSelection();
+
+    private void RefreshSelection()
     {
-        SelectButton.IsEnabled = SelectedApp != null;
+        var count = CheckedRows.Count;
+        SelectButton.IsEnabled = count > 0 || SelectedApp != null;
+        SelectButton.Content = count > 0 ? $"{count}개 선택" : "선택";
+        ClearButton.IsEnabled = count > 0;
+        CheckAllButton.IsEnabled = AppList.Items.Cast<CheckableRow>().Any(r => !r.IsChecked);
+    }
+
+    /// <summary>검색·분류로 걸러 지금 보이는 줄만 모두 체크한다. 가려진 줄의 체크는 그대로 둔다.</summary>
+    private void OnCheckAll(object sender, RoutedEventArgs e)
+    {
+        foreach (CheckableRow row in AppList.Items)
+            row.IsChecked = true;
+        RefreshSelection();
+    }
+
+    private void OnClearChecks(object sender, RoutedEventArgs e)
+    {
+        CheckedRows.ForEach(r => r.IsChecked = false);
+        RefreshSelection();
     }
 
     private void OnAppDoubleClick(object sender, MouseButtonEventArgs e)
     {
-        if (SelectedApp != null)
+        // 여러 개 고를 때의 더블 클릭은 RowChecker가 처리한다.
+        if (!_multiple && SelectedApp != null)
             DialogResult = true;
     }
 
     private void OnSelect(object sender, RoutedEventArgs e)
     {
-        if (SelectedApp != null)
+        if (SelectedApps.Count > 0)
             DialogResult = true;
     }
 }

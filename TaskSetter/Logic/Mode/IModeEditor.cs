@@ -22,6 +22,10 @@ public interface IModeEditor
     /// <summary>모드 시작 시 실행할 매크로를 실행 매크로 목록 끝에 추가한다.</summary>
     void AddStartMacro(ModeData mode, QuickSlotData macro);
 
+    /// <summary>설치된 앱 목록에서 하나 이상 골라, 앱마다 실행 매크로를 만들어 목록 끝에 추가한다.</summary>
+    /// <returns>고른 앱의 매크로. 이미 목록에 있는 앱이면 그 매크로를 돌려주고 다시 추가하지 않는다. 취소하면 빈 목록.</returns>
+    IReadOnlyList<QuickSlotData> PickStartMacros(ModeData mode);
+
     /// <summary>매크로를 실행 매크로 목록에서 지운다.</summary>
     /// <returns>지웠으면 true.</returns>
     bool RemoveMacro(ModeData mode, QuickSlotData macro);
@@ -30,17 +34,27 @@ public interface IModeEditor
     /// <returns>옮겼으면 true. 목록 끝을 넘어가면 false.</returns>
     bool MoveMacro(ModeData mode, QuickSlotData macro, int offset);
 
-    /// <summary>설치된 앱 목록에서 골라 모드의 금지 프로그램 목록 끝에 추가한다.</summary>
-    /// <returns>추가한 항목. 이미 목록에 있는 앱이면 그 항목을 돌려주고 다시 추가하지 않는다. 취소하면 null.</returns>
-    ProgramData? PickBlockedProgram(ModeData mode);
+    /// <summary>설치된 앱 목록에서 하나 이상 골라 모드의 금지 프로그램 목록 끝에 추가한다.</summary>
+    /// <returns>고른 항목. 이미 목록에 있는 앱이면 그 항목을 돌려주고 다시 추가하지 않는다. 취소하면 빈 목록.</returns>
+    IReadOnlyList<ProgramData> PickBlockedPrograms(ModeData mode);
+
+    /// <summary>금지 프로그램이 켜졌는지 알아낼 수 있으면 true. false면 등록해도 경고가 뜨지 않는다.</summary>
+    bool CanWarn(ProgramData program);
 
     /// <summary>금지 프로그램 목록에서 지운다.</summary>
     /// <returns>지웠으면 true.</returns>
     bool RemoveBlockedProgram(ModeData mode, ProgramData program);
 
-    /// <summary>설치된 앱 목록에서 골라 모드의 종료 프로그램 목록 끝에 추가한다.</summary>
-    /// <returns>추가한 항목. 이미 목록에 있는 앱이면 그 항목을 돌려주고 다시 추가하지 않는다. 취소하면 null.</returns>
-    ProgramData? PickEndProgram(ModeData mode);
+    /// <summary>지금 실행 중인 프로그램 목록에서 하나 이상 골라 모드의 종료 프로그램 목록 끝에 추가한다.</summary>
+    /// <returns>고른 항목. 이미 목록에 있는 앱이면 그 항목을 돌려주고 다시 추가하지 않는다. 취소하면 빈 목록.</returns>
+    IReadOnlyList<ProgramData> PickEndPrograms(ModeData mode);
+
+    /// <summary>설치된 앱 목록에서 하나 이상 골라 모드의 종료 프로그램 목록 끝에 추가한다. 꺼져 있는 앱도 고를 수 있다.</summary>
+    /// <returns>고른 항목. 이미 목록에 있는 앱이면 그 항목을 돌려주고 다시 추가하지 않는다. 취소하면 빈 목록.</returns>
+    IReadOnlyList<ProgramData> PickInstalledEndPrograms(ModeData mode);
+
+    /// <summary>종료 프로그램이 켜져 있는지 알아낼 수 있으면 true. false면 등록해도 알림이 뜨지 않는다.</summary>
+    bool CanNotify(ProgramData program);
 
     /// <summary>종료 프로그램 목록에서 지운다.</summary>
     /// <returns>지웠으면 true.</returns>

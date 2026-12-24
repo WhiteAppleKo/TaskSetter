@@ -4,15 +4,14 @@ using TaskSetter.Data.Definitions;
 namespace TaskSetter.Logic.Mode;
 
 /// <summary>
-/// IBlockedProgramWatcher 구현. 2초마다 실행 중인 프로그램을 확인한다(RunningProgram으로 찾는다).
+/// IBlockedProgramWatcher 구현. 2초마다 실행 중인 프로그램을 확인한다(IProgramFinder로 찾는다).
 /// </summary>
 public sealed class BlockedProgramWatcher : IBlockedProgramWatcher
 {
     private static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(2);
 
     private readonly IModeSwitcher _switcher;
-    private readonly Func<ProgramData, bool> _isRunning;
-    private readonly ProgramChecker _checker = new();
+    private readonly IProgramFinder _finder;
     private readonly DispatcherTimer _timer = new() { Interval = PollInterval };
     private List<ProgramData> _running = [];
 
@@ -21,13 +20,12 @@ public sealed class BlockedProgramWatcher : IBlockedProgramWatcher
 
     /// <param name="switcher">현재 모드와 모드 전환을 알려 준다.</param>
     /// <param name="warning">다시 알림 주기.</param>
-    /// <param name="isRunning">금지 프로그램이 실행 중인지 확인하는 방법. 없으면 RunningProgram으로 찾는다(테스트용).</param>
-    public BlockedProgramWatcher(IModeSwitcher switcher, WarningData warning,
-        Func<ProgramData, bool>? isRunning = null)
+    /// <param name="finder">금지 프로그램이 실행 중인지 찾는 방법.</param>
+    public BlockedProgramWatcher(IModeSwitcher switcher, WarningData warning, IProgramFinder finder)
     {
         _switcher = switcher;
         Warning = warning;
-        _isRunning = isRunning ?? ProgramChecker.IsRunning;
+        _finder = finder;
         _timer.Tick += (_, _) => Check(modeEntered: false);
         _switcher.CurrentChanged += OnModeChanged;
     }
@@ -48,7 +46,7 @@ public sealed class BlockedProgramWatcher : IBlockedProgramWatcher
 
     public void SetRepeatMinutes(int minutes) => Warning.RepeatMinutes = minutes;
 
-    public bool BringToFront(ProgramData program) => _checker.BringToFront(program);
+    public bool BringToFront(ProgramData program) => _finder.BringToFront(program);
 
     public void Dispose()
     {
@@ -67,7 +65,7 @@ public sealed class BlockedProgramWatcher : IBlockedProgramWatcher
     private void Check(bool modeEntered)
     {
         var mode = _switcher.Current;
-        var running = mode.BlockedPrograms.Where(_isRunning).ToList();
+        var running = _finder.FindRunning(mode.BlockedPrograms).ToList();
         var started = running.Except(_running).Any();
         var changed = started || _running.Except(running).Any();
         _running = running;

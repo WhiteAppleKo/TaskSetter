@@ -7,35 +7,55 @@ namespace TaskSetter.Logic.Mode;
 public class ModeEditor : IModeEditor
 {
     private readonly IFileSelector _fileSelector;
+    private readonly IProgramFinder _blockedFinder;
+    private readonly IProgramFinder _endChecker;
 
-    /// <param name="fileSelector">금지·종료 프로그램을 설치된 앱 목록에서 고를 때 쓴다.</param>
-    public ModeEditor(IFileSelector fileSelector)
+    /// <param name="fileSelector">설치된 앱이나 실행 중인 프로그램을 고를 때 쓴다.</param>
+    /// <param name="blockedFinder">금지 프로그램이 실행 중인지 알아낼 수 있는지 확인할 때 쓴다.</param>
+    /// <param name="endChecker">종료 프로그램이 실행 중인지 알아낼 수 있는지 확인할 때 쓴다.</param>
+    public ModeEditor(IFileSelector fileSelector, IProgramFinder blockedFinder, IProgramFinder endChecker)
     {
         _fileSelector = fileSelector;
+        _blockedFinder = blockedFinder;
+        _endChecker = endChecker;
     }
 
-    public ProgramData? PickBlockedProgram(ModeData mode) => PickProgram(mode.BlockedPrograms);
+    public IReadOnlyList<ProgramData> PickBlockedPrograms(ModeData mode) =>
+        AddNew(mode.BlockedPrograms, _fileSelector.SelectInstalledApps().Select(a => new ProgramData(a.Name, a.LaunchLink)),
+            p => p.AppLink);
+
+    public bool CanWarn(ProgramData program) => _blockedFinder.CanFind(program);
 
     public bool RemoveBlockedProgram(ModeData mode, ProgramData program) => mode.BlockedPrograms.Remove(program);
 
-    public ProgramData? PickEndProgram(ModeData mode) => PickProgram(mode.EndPrograms);
+    public IReadOnlyList<ProgramData> PickEndPrograms(ModeData mode) =>
+        AddNew(mode.EndPrograms, _fileSelector.SelectRunningPrograms(), p => p.AppLink);
+
+    public IReadOnlyList<ProgramData> PickInstalledEndPrograms(ModeData mode) =>
+        AddNew(mode.EndPrograms, _fileSelector.SelectInstalledApps().Select(a => new ProgramData(a.Name, a.LaunchLink)),
+            p => p.AppLink);
+
+    public bool CanNotify(ProgramData program) => _endChecker.CanFind(program);
 
     public bool RemoveEndProgram(ModeData mode, ProgramData program) => mode.EndPrograms.Remove(program);
 
-    /// <summary>설치된 앱 목록에서 골라 목록 끝에 추가한다. 이미 있는 앱이면 그 항목을 돌려준다.</summary>
-    private ProgramData? PickProgram(List<ProgramData> programs)
+    public IReadOnlyList<QuickSlotData> PickStartMacros(ModeData mode) =>
+        AddNew(mode.StartMacros, _fileSelector.SelectInstalledApps().Select(a => new QuickSlotData(a.Name, a.LaunchLink)),
+            m => m.ShortcutLink);
+
+    /// <summary>고른 것을 목록 끝에 추가한다. 링크가 같은 항목이 이미 있으면 추가하지 않고 그 항목을 쓴다.</summary>
+    /// <returns>고른 것에 해당하는 목록의 항목.</returns>
+    private static List<T> AddNew<T>(List<T> list, IEnumerable<T> picked, Func<T, string> linkOf) where T : class
     {
-        if (_fileSelector.SelectInstalledApp() is not { } app)
-            return null;
-
-        var existing = programs.FirstOrDefault(p =>
-            string.Equals(p.AppLink, app.LaunchLink, StringComparison.OrdinalIgnoreCase));
-        if (existing != null)
-            return existing;
-
-        var program = new ProgramData(app.Name, app.LaunchLink);
-        programs.Add(program);
-        return program;
+        var result = new List<T>();
+        foreach (var item in picked)
+        {
+            var existing = list.FirstOrDefault(x => string.Equals(linkOf(x), linkOf(item), StringComparison.OrdinalIgnoreCase));
+            if (existing == null)
+                list.Add(item);
+            result.Add(existing ?? item);
+        }
+        return result;
     }
 
     public bool Rename(ModeData mode, string name)

@@ -22,6 +22,9 @@ public class SettingsSaver : ISettingsSaver
         _modes = modes;
         _settings = settings;
         _saved = _storage.Describe(Current);
+
+        // 모드를 바꾸면 저장 버튼 없이 마지막 모드만 기억한다(다시 켜면 그 모드로 시작한다).
+        _modes.CurrentChanged += mode => _storage.SaveCurrentMode(mode.Name, _modes.Modes.ToList().IndexOf(mode));
     }
 
     public string FolderPath => _storage.RootPath;

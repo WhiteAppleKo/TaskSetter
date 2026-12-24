@@ -29,7 +29,7 @@ namespace TaskSetter.Visual.Views;
 /// <item>테마 색상(ThemeData): 저장된 테마를 드롭다운으로 고르고, 편집하기·새로 추가하기는 테마 컬러 창에서 한다.</item>
 /// </list>
 /// 버튼 등 유저 조작은 모두 인터페이스(IQuickSlotEditor, IModeSwitcher, IModeEditor, IMacroRunner,
-/// ILayoutSettings, IGlobalHotkey, IQuickUIPopup, IThemeSettings, IProgramCategories, IAppSettings, IUpdateChecker)의 public 메서드로만 처리한다.
+/// ILayoutSettings, IGlobalHotkey, IQuickUIPopup, IThemeSettings, IProgramCategories, IAppSettings, IInstallFolder, IUpdateChecker)의 public 메서드로만 처리한다.
 /// 모드·단축키·배치·분류는 시작할 때 Data\Storage에서 읽고, 저장 버튼(ISettingsSaver)을 눌러야 저장된다.
 /// 테마는 IThemeSettings가 따로 저장한다.
 /// </summary>
@@ -41,11 +41,13 @@ public partial class QuickSlotSettingsWindow : Window, ISettingsOpener
     private readonly IThemeSettings _theme;
     private readonly IProgramCategories _categories;
     private readonly IQuickSlotEditor _slotEditor;
-    private readonly IMacroRunner _runner = new ShortcutMacroRunner();
+    private readonly IMacroRunner _runner;
     private readonly IModeEditor _modeEditor;
     private readonly IProgramChecker _programChecker = new ProgramChecker();
     private readonly IStartupRegistration _startup = new StartupRegistration();
+    private readonly IInstallFolder _installFolder = new InstallFolder();
     private readonly IUpdateChecker _updateChecker = new GitHubUpdateChecker();
+    private readonly IProgramFinder _blockedFinder = new ProgramFinder(new WatchFolderFinder());
     private readonly IBlockedProgramWatcher _blockedWatcher;
     private readonly IModeSwitcher _switcher;
     private readonly ILayoutSettings _layoutSettings;
@@ -88,20 +90,21 @@ public partial class QuickSlotSettingsWindow : Window, ISettingsOpener
         InitializeComponent();
         WindowSizeKeeper.Attach(this, "Settings"); // 지난번 크기로 연다
 
+        _runner = new ShortcutMacroRunner(_programChecker);
         var savedModes = storage.LoadModes();
         _switcher = savedModes is { } saved
             ? new ModeSwitcher(saved.Modes, _runner, saved.CurrentIndex)
             : new ModeSwitcher(CreateTestModes(), _runner);
         _layoutSettings = new LayoutSettings(settings.Layout);
         _globalHotkey = new GlobalHotkey(settings.Hotkey);
-        _blockedWatcher = new BlockedProgramWatcher(_switcher, settings.Warning);
+        _blockedWatcher = new BlockedProgramWatcher(_switcher, settings.Warning, _blockedFinder);
         _categories = new ProgramCategories(settings.Categories);
         _saver = new SettingsSaver(storage, _switcher, settings);
 
         // 프로그램 선택 창은 분류로 목록을 거른다.
         IFileSelector fileSelector = new WpfFileSelector(new ShellInstalledAppProvider(), _categories);
         _slotEditor = new QuickSlotEditor(fileSelector);
-        _modeEditor = new ModeEditor(fileSelector);
+        _modeEditor = new ModeEditor(fileSelector, _blockedFinder, _programChecker);
         _popup = new QuickUIPopup(_switcher, _layoutSettings, _globalHotkey, _runner, this);
         _viewMode = _switcher.Current;
 
@@ -209,6 +212,15 @@ public partial class QuickSlotSettingsWindow : Window, ISettingsOpener
         StatusText.Text = !saved
             ? "바꿨지만 파일에 저장하지 못했습니다. 앱을 다시 켜면 이전 값으로 돌아갑니다."
             : hide ? "X를 누르면 트레이로 숨깁니다." : "X를 누르면 종료할지 묻습니다.";
+    }
+
+    // ── 설치 폴더 ─────────────────────────────
+
+    private void OnOpenInstallFolder(object sender, RoutedEventArgs e)
+    {
+        StatusText.Text = _installFolder.Open()
+            ? $"설치 폴더를 열었습니다: {_installFolder.FolderPath}"
+            : $"설치 폴더를 열지 못했습니다: {_installFolder.FolderPath}";
     }
 
     private void RefreshRepeatMinutes() => RepeatMinutesText.Text = $"{_blockedWatcher.Warning.RepeatMinutes}분";

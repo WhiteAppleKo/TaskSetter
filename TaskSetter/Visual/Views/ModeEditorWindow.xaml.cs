@@ -30,8 +30,8 @@ public partial class ModeEditorWindow : Window
 
         NameBox.Text = mode.Name;
         RefreshLists();
-        RefreshPrograms(EndList, _mode.EndPrograms);
-        RefreshPrograms(BlockedList, _mode.BlockedPrograms);
+        RefreshEnd();
+        RefreshBlocked();
         Loaded += (_, _) => NameBox.Focus();
     }
 
@@ -63,10 +63,20 @@ public partial class ModeEditorWindow : Window
     private record ProgramRow(string Number, System.Windows.Media.ImageSource? Icon, string Name, string Link,
         ProgramData Program);
 
-    private static void RefreshPrograms(ListBox list, List<ProgramData> programs, ProgramData? select = null)
+    private void RefreshEnd(ProgramData? select = null) =>
+        RefreshPrograms(EndList, _mode.EndPrograms,
+            p => _modeEditor.CanNotify(p) ? p.AppLink : "⚠ 위치를 찾지 못함, 알림 없음", select);
+
+    private void RefreshBlocked(ProgramData? select = null) =>
+        RefreshPrograms(BlockedList, _mode.BlockedPrograms,
+            p => _modeEditor.CanWarn(p) ? p.AppLink : "⚠ 위치를 찾지 못함, 경고 없음", select);
+
+    /// <param name="detail">이름 아래에 작게 보일 글자.</param>
+    private static void RefreshPrograms(ListBox list, List<ProgramData> programs, Func<ProgramData, string> detail,
+        ProgramData? select)
     {
         var rows = programs
-            .Select((p, i) => new ProgramRow((i + 1).ToString(), ShellIconReader.Read(p.AppLink), p.Name, p.AppLink, p))
+            .Select((p, i) => new ProgramRow((i + 1).ToString(), ShellIconReader.Read(p.AppLink), p.Name, detail(p), p))
             .ToList();
         list.ItemsSource = rows;
         list.SelectedItem = rows.FirstOrDefault(r => r.Program == select);
@@ -74,26 +84,32 @@ public partial class ModeEditorWindow : Window
 
     private void OnAddEnd(object sender, RoutedEventArgs e)
     {
-        if (_modeEditor.PickEndProgram(_mode) is { } program)
-            RefreshPrograms(EndList, _mode.EndPrograms, program);
+        if (_modeEditor.PickEndPrograms(_mode) is { Count: > 0 } picked)
+            RefreshEnd(picked[^1]);
+    }
+
+    private void OnAddInstalledEnd(object sender, RoutedEventArgs e)
+    {
+        if (_modeEditor.PickInstalledEndPrograms(_mode) is { Count: > 0 } picked)
+            RefreshEnd(picked[^1]);
     }
 
     private void OnDeleteEnd(object sender, RoutedEventArgs e)
     {
         if (EndList.SelectedItem is ProgramRow row && _modeEditor.RemoveEndProgram(_mode, row.Program))
-            RefreshPrograms(EndList, _mode.EndPrograms);
+            RefreshEnd();
     }
 
     private void OnAddBlocked(object sender, RoutedEventArgs e)
     {
-        if (_modeEditor.PickBlockedProgram(_mode) is { } program)
-            RefreshPrograms(BlockedList, _mode.BlockedPrograms, program);
+        if (_modeEditor.PickBlockedPrograms(_mode) is { Count: > 0 } picked)
+            RefreshBlocked(picked[^1]);
     }
 
     private void OnDeleteBlocked(object sender, RoutedEventArgs e)
     {
         if (BlockedList.SelectedItem is ProgramRow row && _modeEditor.RemoveBlockedProgram(_mode, row.Program))
-            RefreshPrograms(BlockedList, _mode.BlockedPrograms);
+            RefreshBlocked();
     }
 
     private static void Fill(ListBox list, List<QuickSlotData> macros, QuickSlotData? select)
@@ -115,6 +131,12 @@ public partial class ModeEditorWindow : Window
 
         _modeEditor.AddStartMacro(_mode, macro);
         RefreshLists(macro);
+    }
+
+    private void OnAddPrograms(object sender, RoutedEventArgs e)
+    {
+        if (_modeEditor.PickStartMacros(_mode) is { Count: > 0 } picked)
+            RefreshLists(picked[^1]);
     }
 
     private void OnEditMacro(object sender, RoutedEventArgs e)

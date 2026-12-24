@@ -1,12 +1,13 @@
 using System.Windows;
 using Microsoft.Win32;
+using TaskSetter.Data.Definitions;
 using TaskSetter.Logic.QuickUI;
 using TaskSetter.Visual.Views;
 
 namespace TaskSetter.Visual.Dialogs;
 
 /// <summary>
-/// IFileSelector의 WPF 구현. Windows 기본 파일·폴더 선택 창과 설치된 앱 선택 창을 띄운다.
+/// IFileSelector의 WPF 구현. Windows 기본 파일·폴더 선택 창과 설치된 앱·실행 중인 프로그램 선택 창을 띄운다.
 /// </summary>
 public class WpfFileSelector : IFileSelector
 {
@@ -58,9 +59,13 @@ public class WpfFileSelector : IFileSelector
         return dialog.ShowDialog() == true ? dialog.FolderName : null;
     }
 
-    public InstalledApp? SelectInstalledApp()
-    {
-        var owner = Application.Current?.Windows.OfType<Window>().FirstOrDefault(w => w.IsActive);
-        return InstalledAppPickerWindow.Show(owner, _appProvider, _categories);
-    }
+    public InstalledApp? SelectInstalledApp() => InstalledAppPickerWindow.Show(ActiveWindow, _appProvider, _categories);
+
+    public IReadOnlyList<InstalledApp> SelectInstalledApps() =>
+        InstalledAppPickerWindow.ShowMultiple(ActiveWindow, _appProvider, _categories);
+
+    public IReadOnlyList<ProgramData> SelectRunningPrograms() =>
+        RunningProgramPickerWindow.Show(ActiveWindow, new RunningProgramProvider(_appProvider));
+
+    private static Window? ActiveWindow => Application.Current?.Windows.OfType<Window>().FirstOrDefault(w => w.IsActive);
 }

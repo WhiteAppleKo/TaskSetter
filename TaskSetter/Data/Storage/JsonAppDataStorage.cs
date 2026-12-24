@@ -234,9 +234,37 @@ public class JsonAppDataStorage : IAppDataStorage
         }
     }
 
+    public bool SaveCurrentMode(string name, int index)
+    {
+        var path = PathOf(ModeFolder, ModeFileName);
+        var file = Read<ModesFile>(path);
+        if (file?.Modes is not { Count: > 0 } modes)
+            return false;
+
+        var saved = index >= 0 && index < modes.Count && modes[index].Name == name
+            ? index
+            : modes.FindIndex(m => m.Name == name);
+        if (saved < 0)
+            return false;
+        if (file.Current == saved)
+            return true;
+
+        try
+        {
+            file.Current = saved;
+            Write(path, JsonSerializer.Serialize(file, Options));
+            return true;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
     public string Describe(AppData data)
     {
         var files = ToFiles(data);
+        files.Modes.Current = 0; // 모드를 바꾸는 것은 설정 변경이 아니다.
         return JsonSerializer.Serialize(files.Modes, Options)
                + JsonSerializer.Serialize(files.Hotkey, Options)
                + JsonSerializer.Serialize(files.Layout, Options)

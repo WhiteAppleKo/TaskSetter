@@ -1,0 +1,78 @@
+<Window x:Class="TaskSetter.Visual.Views.RunningProgramPickerWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="실행 중인 프로그램 선택"
+        Width="480" Height="580"
+        MinWidth="380" MinHeight="380"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False"
+        Style="{StaticResource FuiWindow}">
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Padding" Value="10,4" />
+            <Setter Property="MinWidth" Value="60" />
+        </Style>
+    </Window.Resources>
+
+    <DockPanel Margin="12">
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+            <Button DockPanel.Dock="Right" Content="새로 고침" Margin="8,0,0,0" VerticalAlignment="Top" Click="OnRefresh"
+                    ToolTip="프로그램을 방금 켰다면 목록을 다시 읽습니다" />
+            <TextBlock Style="{StaticResource Fui.Hint}" TextWrapping="Wrap"
+                       Text="찾는 프로그램이 없으면 켠 다음 새로 고침을 누르세요. 다른 프로그램 안에서 실행되는 앱은 그 프로그램을 고르세요. 여러 개를 체크할 수 있고, Shift+클릭으로 한 번에 이어서 고릅니다." />
+        </DockPanel>
+
+        <!-- 검색 -->
+        <TextBlock DockPanel.Dock="Top" Text="검색" Style="{StaticResource Fui.Label}" />
+        <TextBox DockPanel.Dock="Top" x:Name="SearchBox" Padding="4,3" Margin="0,0,0,8"
+                 TextChanged="OnSearchChanged" PreviewKeyDown="OnSearchKeyDown" />
+
+        <!-- 한 번에 체크 / 해제 -->
+        <StackPanel DockPanel.Dock="Top" x:Name="CheckAllPanel" Orientation="Horizontal" Margin="0,0,0,6">
+            <Button x:Name="CheckAllButton" Content="모두 선택" Margin="0,0,6,0" Click="OnCheckAll"
+                    ToolTip="지금 목록에 보이는 프로그램을 모두 체크합니다" />
+            <Button x:Name="ClearButton" Content="모두 해제" Click="OnClearChecks"
+                    ToolTip="검색이나 분류로 가려진 것까지 체크를 모두 풉니다" />
+        </StackPanel>
+
+        <!-- 선택 / 취소 -->
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+            <TextBlock x:Name="CountText" Foreground="{DynamicResource Fui.TextDim}" VerticalAlignment="Center" />
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button x:Name="SelectButton" Content="선택" IsDefault="True" Margin="0,0,6,0"
+                        Click="OnSelect" IsEnabled="False" />
+                <Button Content="취소" IsCancel="True" />
+            </StackPanel>
+        </DockPanel>
+
+        <!-- 앱 목록 -->
+        <ListBox x:Name="AppList" HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                 VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
+                 ScrollViewer.CanContentScroll="True"
+                 SelectionChanged="OnSelectionChanged">
+            <ListBox.ItemTemplate>
+                <DataTemplate>
+                    <DockPanel Margin="2,3">
+                        <!-- 여러 개 고르기: 체크 칸. 줄 어디를 눌러도 켜고 끈다(RowChecker) -->
+                        <Border DockPanel.Dock="Left" Width="16" Height="16" Margin="2,0,10,0" VerticalAlignment="Center"
+                                BorderThickness="1" BorderBrush="{DynamicResource Fui.NeonDim}"
+                                Visibility="{Binding Tag, RelativeSource={RelativeSource AncestorType=ListBox}, Converter={StaticResource BoolToVisibility}}">
+                            <Border Background="{DynamicResource Fui.Neon}" Margin="2"
+                                    Visibility="{Binding IsChecked, Converter={StaticResource BoolToVisibility}}" />
+                        </Border>
+                        <Image DockPanel.Dock="Left" Source="{Binding Icon}" Width="32" Height="32"
+                               Stretch="Uniform" Margin="0,0,10,0" />
+                        <TextBlock DockPanel.Dock="Right" Text="{Binding StateText}" FontSize="11" VerticalAlignment="Center"
+                                   Margin="8,0,2,0" Foreground="{DynamicResource Fui.NeonSoft}" />
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Name}" />
+                            <TextBlock Text="{Binding Link}" Foreground="{DynamicResource Fui.TextDim}" FontSize="11"
+                                       TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </DockPanel>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+    </DockPanel>
+</Window>

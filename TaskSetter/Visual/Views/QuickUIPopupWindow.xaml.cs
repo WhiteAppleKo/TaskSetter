@@ -1,7 +1,9 @@
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Threading;
 using TaskSetter.Data.Definitions;
 using TaskSetter.Logic.Macro;
 using TaskSetter.Logic.QuickUI;
@@ -24,6 +26,14 @@ public partial class QuickUIPopupWindow : Window
     private readonly IMacroRunner _runner;
     private readonly ISettingsOpener _settingsOpener;
     private bool _closing;
+
+    /// <summary>연 직후 게임이 포커스를 되찾아가도 팝업을 닫지 않고 다시 앞으로 가져오는 시간.</summary>
+    private static readonly TimeSpan OpeningTime = TimeSpan.FromSeconds(1);
+
+    /// <summary>자신을 계속 맨 위로 올리는 게임에 가려지지 않도록, 떠 있는 동안 맨 위로 다시 올린다.</summary>
+    private readonly DispatcherTimer _topTimer = new(DispatcherPriority.Normal) { Interval = TimeSpan.FromMilliseconds(50) };
+
+    private DateTime _openedAt;
 
     private QuickUIPopupWindow(ModeData mode, QuickSlotLayoutData layout, IMacroRunner runner,
         ISettingsOpener settingsOpener)
@@ -51,7 +61,12 @@ public partial class QuickUIPopupWindow : Window
             Height = layout.Rows * GridCellSize + ChromeHeight;
         }
 
-        Closing += (_, _) => _closing = true;
+        _topTimer.Tick += (_, _) => KeepOnTop();
+        Closing += (_, _) =>
+        {
+            _closing = true;
+            _topTimer.Stop();
+        };
     }
 
     /// <summary>Quick UI를 띄운다.</summary>
@@ -63,8 +78,10 @@ public partial class QuickUIPopupWindow : Window
     {
         var popup = new QuickUIPopupWindow(mode, layout, runner, settingsOpener);
         popup.PlaceOnCursorMonitor(atCursor);
+        popup._openedAt = DateTime.UtcNow;
         popup.Show();
         popup.Activate();
+        popup._topTimer.Start();
         popup.SlotPanel.FocusSlots();
         return popup;
     }
@@ -123,7 +140,41 @@ public partial class QuickUIPopupWindow : Window
         }
     }
 
-    private void OnDeactivated(object? sender, EventArgs e) => CloseOnce();
+    /// <summary>다른 곳을 클릭하는 등 포커스를 잃으면 닫는다. 연 직후 클릭 없이 잃었으면 게임이 되찾아간 것이므로 다시 가져온다.</summary>
+    private void OnDeactivated(object? sender, EventArgs e)
+    {
+        if (DateTime.UtcNow - _openedAt < OpeningTime && !IsMouseDown())
+            Dispatcher.BeginInvoke(TakeFocusBack, DispatcherPriority.Input);
+        else
+            CloseOnce();
+    }
+
+    private void TakeFocusBack()
+    {
+        if (_closing || IsActive)
+            return;
+
+        RunningProgram.Activate(new WindowInteropHelper(this).Handle);
+        Activate();
+        SlotPanel.FocusSlots();
+    }
+
+    private void KeepOnTop()
+    {
+        SetWindowPos(new WindowInteropHelper(this).Handle, HwndTopmost, 0, 0, 0, 0, SwpNoSize | SwpNoMove | SwpNoActivate);
+
+        if (IsActive)
+            return;
+
+        // 포커스를 받지 못한 채 떠 있으면 다시 가져온다. 끝내 받지 못해도 바깥을 클릭하면 닫는다.
+        if (IsMouseDown() && !IsMouseOver)
+            CloseOnce();
+        else if (DateTime.UtcNow - _openedAt < OpeningTime)
+            TakeFocusBack();
+    }
+
+    private static bool IsMouseDown() =>
+        new[] { VkLeftButton, VkRightButton, VkMiddleButton }.Any(b => GetAsyncKeyState(b) < 0);
 
     /// <summary>톱니 버튼: 팝업을 닫고 설정 창을 연다.</summary>
     private void OnOpenSettings(object sender, RoutedEventArgs e)
@@ -150,6 +201,9 @@ public partial class QuickUIPopupWindow : Window
     // ── Win32 ─────────────────────────────────
 
     private const uint MonitorDefaultToNearest = 2;
+    private const uint SwpNoSize = 0x1, SwpNoMove = 0x2, SwpNoActivate = 0x10;
+    private const int VkLeftButton = 0x01, VkRightButton = 0x02, VkMiddleButton = 0x04;
+    private static readonly IntPtr HwndTopmost = new(-1);
 
     [StructLayout(LayoutKind.Sequential)]
     private struct Point
@@ -171,6 +225,12 @@ public partial class QuickUIPopupWindow : Window
         public Rect Work;
         public uint Flags;
     }
+
+    [DllImport("user32.dll")]
+    private static extern bool SetWindowPos(IntPtr window, IntPtr after, int x, int y, int width, int height, uint flags);
+
+    [DllImport("user32.dll")]
+    private static extern short GetAsyncKeyState(int key);
 
     [DllImport("user32.dll")]
     private static extern bool GetCursorPos(out Point point);

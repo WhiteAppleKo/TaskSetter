@@ -134,6 +134,14 @@
 
                     <Rectangle Height="1" Fill="{DynamicResource Fui.NeonDim}" Margin="0,16,0,12" />
 
+                    <!-- 설치 폴더 -->
+                    <TextBlock Style="{StaticResource Fui.Label}" Text="// INSTALL FOLDER" Margin="0,0,0,10" />
+                    <Button x:Name="OpenInstallFolderButton" Content="설치 폴더 열기" Click="OnOpenInstallFolder" />
+                    <TextBlock Style="{StaticResource Fui.Hint}" TextWrapping="Wrap" Margin="0,6,0,0"
+                               Text="TaskSetter가 설치된 폴더를 파일 탐색기로 엽니다. 설정은 이 폴더의 Data\Storage에 저장됩니다." />
+
+                    <Rectangle Height="1" Fill="{DynamicResource Fui.NeonDim}" Margin="0,16,0,12" />
+
                     <!-- 슬롯 배치 -->
                     <TextBlock Style="{StaticResource Fui.Label}" Text="// SLOT LAYOUT" Margin="0,0,0,10" />
 

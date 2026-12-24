@@ -10,7 +10,10 @@ public record InstalledApp(string Name, string AppId)
     private const string AppsFolderPrefix = @"shell:AppsFolder\";
 
     /// <summary>슬롯 ShortcutLink에 저장할 실행 경로. 설치 경로가 바뀌어도 열린다.</summary>
-    public string LaunchLink => AppsFolderPrefix + AppId;
+    public string LaunchLink => LinkOf(AppId);
+
+    /// <summary>앱 ID의 실행 링크.</summary>
+    public static string LinkOf(string appId) => AppsFolderPrefix + appId;
 
     /// <summary>ShortcutLink가 설치된 앱 형식(shell:AppsFolder\…)인지.</summary>
     public static bool IsAppLink(string link) =>
