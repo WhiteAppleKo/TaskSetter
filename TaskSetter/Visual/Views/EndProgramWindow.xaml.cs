@@ -42,7 +42,7 @@ public partial class EndProgramWindow : Window
     /// 이전 모드의 종료 프로그램 중 실행 중인 것이 있으면 알림 창을 띄우고, 닫힐 때까지 기다린다.
     /// 실행 중인 것이 없으면 바로 돌아온다.
     /// </summary>
-    public static void ShowAndWait(Window owner, IProgramChecker checker, ModeData from, ModeData to)
+    public static void ShowAndWait(Window? owner, IProgramChecker checker, ModeData from, ModeData to)
     {
         var running = checker.FindRunning(from.EndPrograms);
         if (running.Count == 0)

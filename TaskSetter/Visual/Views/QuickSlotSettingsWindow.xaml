@@ -31,8 +31,8 @@
         <Border x:Name="UpdateBanner" DockPanel.Dock="Top" Visibility="Collapsed" Margin="0,0,0,10" Padding="10,6"
                 BorderThickness="1" BorderBrush="{DynamicResource Fui.NeonDim}">
             <DockPanel>
-                <Button DockPanel.Dock="Right" Content="다운로드" Click="OnDownloadUpdate" Margin="8,0,0,0"
-                        ToolTip="GitHub의 다운로드 페이지를 브라우저로 엽니다" />
+                <Button x:Name="DownloadUpdateButton" DockPanel.Dock="Right" Content="다운로드" Click="OnDownloadUpdate" Margin="8,0,0,0"
+                        ToolTip="설치 파일을 다운로드 폴더에 받습니다" />
                 <TextBlock x:Name="UpdateText" Foreground="{DynamicResource Fui.NeonText}" VerticalAlignment="Center"
                            TextWrapping="Wrap" />
             </DockPanel>
@@ -131,6 +131,13 @@
                                   ToolTip="설정 창의 X를 눌렀을 때 트레이로 숨길지 정합니다. 바로 저장됩니다." />
                     <TextBlock Style="{StaticResource Fui.Hint}" TextWrapping="Wrap" Margin="0,6,0,0"
                                Text="켜 두면 X를 눌러도 트레이에서 계속 실행됩니다. 끄면 X를 누를 때 종료할지 묻습니다. 저장 버튼과 상관없이 바로 저장됩니다." />
+
+                    <Rectangle Height="1" Fill="{DynamicResource Fui.NeonDim}" Margin="0,16,0,12" />
+
+                    <!-- 업데이트 -->
+                    <TextBlock Style="{StaticResource Fui.Label}" Text="// UPDATE" Margin="0,0,0,10" />
+                    <Button x:Name="CheckUpdateButton" Content="업데이트 확인" Click="OnCheckUpdate" />
+                    <TextBlock x:Name="CheckUpdateText" Style="{StaticResource Fui.Hint}" TextWrapping="Wrap" Margin="0,6,0,0" />
 
                     <Rectangle Height="1" Fill="{DynamicResource Fui.NeonDim}" Margin="0,16,0,12" />
 

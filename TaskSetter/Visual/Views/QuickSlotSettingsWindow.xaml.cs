@@ -50,6 +50,7 @@ public partial class QuickSlotSettingsWindow : Window, ISettingsOpener
     private readonly IProgramFinder _blockedFinder = new ProgramFinder(new WatchFolderFinder());
     private readonly IBlockedProgramWatcher _blockedWatcher;
     private readonly IModeSwitcher _switcher;
+    private readonly IModeChanger _modeChanger;
     private readonly ILayoutSettings _layoutSettings;
     private readonly IGlobalHotkey _globalHotkey;
     private readonly IQuickUIPopup _popup;
@@ -95,6 +96,7 @@ public partial class QuickSlotSettingsWindow : Window, ISettingsOpener
         _switcher = savedModes is { } saved
             ? new ModeSwitcher(saved.Modes, _runner, saved.CurrentIndex)
             : new ModeSwitcher(CreateTestModes(), _runner);
+        _modeChanger = new ModeChanger(_switcher, _programChecker);
         _layoutSettings = new LayoutSettings(settings.Layout);
         _globalHotkey = new GlobalHotkey(settings.Hotkey);
         _blockedWatcher = new BlockedProgramWatcher(_switcher, settings.Warning, _blockedFinder);
@@ -105,11 +107,12 @@ public partial class QuickSlotSettingsWindow : Window, ISettingsOpener
         IFileSelector fileSelector = new WpfFileSelector(new ShellInstalledAppProvider(), _categories);
         _slotEditor = new QuickSlotEditor(fileSelector);
         _modeEditor = new ModeEditor(fileSelector, _blockedFinder, _programChecker);
-        _popup = new QuickUIPopup(_switcher, _layoutSettings, _globalHotkey, _runner, this);
+        _popup = new QuickUIPopup(_switcher, _modeChanger, _layoutSettings, _globalHotkey, _runner, this);
         _viewMode = _switcher.Current;
 
         SlotPanel.SelectionChanged += UpdateButtons;
         SlotPanel.RowActivated += OnRowActivated;
+        _modeChanger.Changed += OnModeChanged;
         _globalHotkey.Pressed += _popup.Toggle;
         Closing += OnClosing;
         Closed += OnClosed;
@@ -141,6 +144,7 @@ public partial class QuickSlotSettingsWindow : Window, ISettingsOpener
         RefreshStartup();
         Activated += (_, _) => RefreshStartup();
 
+        CheckUpdateText.Text = $"현재 버전 {_updateChecker.CurrentVersion}. 앱을 켤 때마다 자동으로 확인합니다.";
         _ = CheckUpdateAsync();
     }
 
@@ -159,20 +163,79 @@ public partial class QuickSlotSettingsWindow : Window, ISettingsOpener
             await Task.Delay(TimeSpan.FromMinutes(1));
         }
 
-        if (_updateChecker.NewVersion is not { } version || _exiting)
+        if (_exiting)
             return;
 
-        UpdateText.Text = $"새 버전 {version}이 나왔습니다. (현재 {_updateChecker.CurrentVersion})";
-        UpdateBanner.Visibility = Visibility.Visible;
-        if (!IsVisible)
+        RefreshUpdate();
+        if (_updateChecker.NewVersion is { } version && !IsVisible)
             _tray.ShowUpdate($"새 버전 {version}이 나왔습니다. 눌러서 설정 창을 여세요.");
     }
 
-    private void OnDownloadUpdate(object sender, RoutedEventArgs e)
+    /// <summary>업데이트 확인 버튼. 앱을 다시 켜지 않고 지금 확인한다.</summary>
+    private async void OnCheckUpdate(object sender, RoutedEventArgs e)
     {
-        StatusText.Text = _updateChecker.OpenDownloadPage()
-            ? "다운로드 페이지를 열었습니다. 설치하기 전에 트레이 메뉴의 '종료'로 앱을 꺼 주세요."
-            : "다운로드 페이지를 열지 못했습니다.";
+        CheckUpdateButton.IsEnabled = false;
+        CheckUpdateText.Text = "확인하는 중…";
+        var succeeded = await _updateChecker.CheckAsync();
+        CheckUpdateButton.IsEnabled = true;
+
+        if (succeeded)
+            RefreshUpdate();
+        else
+            CheckUpdateText.Text = $"확인하지 못했습니다. 인터넷 연결을 확인해 주세요. (현재 {_updateChecker.CurrentVersion})";
+    }
+
+    /// <summary>확인한 결과를 버튼 아래와 창 위쪽 안내에 보여 준다.</summary>
+    private void RefreshUpdate()
+    {
+        var current = _updateChecker.CurrentVersion;
+        if (_updateChecker.NewVersion is not { } version)
+        {
+            UpdateBanner.Visibility = Visibility.Collapsed;
+            CheckUpdateText.Text = $"최신 버전입니다. (현재 {current})";
+            return;
+        }
+
+        var text = $"새 버전 {version}이 나왔습니다. (현재 {current})";
+        if (UpdateText.Text != text && DownloadUpdateButton.IsEnabled)
+            DownloadUpdateButton.Content = "다운로드"; // 이전에 받은 것보다 더 새로운 버전일 수 있다.
+        UpdateText.Text = text;
+        UpdateBanner.Visibility = Visibility.Visible;
+        CheckUpdateText.Text = $"{text} 창 위쪽의 '다운로드'로 받을 수 있습니다.";
+    }
+
+    /// <summary>설치 파일을 받아 탐색기에서 보여 준다. 받지 못하면 직접 받을 수 있게 다운로드 페이지를 연다.</summary>
+    private async void OnDownloadUpdate(object sender, RoutedEventArgs e)
+    {
+        DownloadUpdateButton.IsEnabled = false;
+        DownloadUpdateButton.Content = "받는 중…";
+        string? path;
+        try
+        {
+            path = await _updateChecker.DownloadAsync(
+                new Progress<int>(percent =>
+                {
+                    if (!DownloadUpdateButton.IsEnabled)
+                        DownloadUpdateButton.Content = $"받는 중 {percent}%";
+                }));
+        }
+        finally
+        {
+            DownloadUpdateButton.IsEnabled = true;
+            DownloadUpdateButton.Content = "다운로드";
+        }
+
+        if (path == null)
+        {
+            StatusText.Text = _updateChecker.OpenDownloadPage()
+                ? "설치 파일을 받지 못해 다운로드 페이지를 열었습니다."
+                : "설치 파일을 받지 못했습니다. 인터넷 연결을 확인해 주세요.";
+            return;
+        }
+
+        DownloadUpdateButton.Content = "설치 파일 보기";
+        StatusText.Text = $"설치 파일을 받았습니다: {path} — 트레이 메뉴의 '종료'로 앱을 끈 뒤 실행하세요.";
+        _updateChecker.ShowInFolder(path);
     }
 
     // ── 시작 프로그램 ─────────────────────────
@@ -512,21 +575,20 @@ public partial class QuickSlotSettingsWindow : Window, ISettingsOpener
         StatusText.Text = $"'{mode.Name}' 모드를 삭제했습니다.";
     }
 
-    private void OnSwitchMode(object sender, RoutedEventArgs e)
+    private void OnSwitchMode(object sender, RoutedEventArgs e) => _modeChanger.Change(_viewMode);
+
+    /// <summary>모드가 바뀐 뒤(이 창이나 Quick UI에서) 화면을 맞춘다.</summary>
+    private void OnModeChanged(ModeChange change)
     {
-        var target = _viewMode;
-        if (target == _switcher.Current)
-            return;
-
-        // 이전 모드의 종료 프로그램 알림이 닫혀야 다음 모드의 실행 매크로를 실행한다(종료와 실행이 겹치지 않도록).
-        EndProgramWindow.ShowAndWait(this, _programChecker, _switcher.Current, target);
-        _viewMode = target;
-        var results = _switcher.SwitchTo(target);
+        // 바뀌기 전의 현재 모드를 보고 있었으면 새 모드로 따라간다. 다른 모드를 보거나 편집하는 중이면 그대로 둔다.
+        if (_viewMode == change.From && OwnedWindows.Count == 0)
+            _viewMode = change.To;
         RefreshModes();
+        RefreshSlots();
 
-        var failed = results.Count(r => !r.Success);
-        StatusText.Text = $"'{_viewMode.Name}' 모드로 전환했습니다. 매크로 {results.Count}개 실행"
-                          + (failed > 0 ? $", 실패 {failed}개: {string.Join(", ", results.Where(r => !r.Success).Select(r => r.Macro.Name))}" : "");
+        var failed = change.FailedNames;
+        StatusText.Text = $"'{change.To.Name}' 모드로 전환했습니다. 매크로 {change.Results.Count}개 실행"
+                          + (failed.Count > 0 ? $", 실패 {failed.Count}개: {string.Join(", ", failed)}" : "");
     }
 
     // ── Quick UI 단축키 ───────────────────────

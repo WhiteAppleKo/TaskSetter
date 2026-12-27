@@ -15,23 +15,47 @@
             <Rectangle Fill="{DynamicResource Fui.ScanLines}" Opacity="0.35" IsHitTestVisible="False" />
 
             <DockPanel Margin="10,8,10,10">
-                <!-- 상단: 현재 모드 -->
+                <!-- 상단: 현재 모드(눌러서 전환), 설정, 닫기 -->
                 <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                    <Button x:Name="CloseButton" DockPanel.Dock="Right" Content="✕" ToolTip="닫기 (Esc)"
+                            Padding="6,0" Height="22" FontSize="13" Focusable="False" Margin="4,0,0,0"
+                            Click="OnClose" />
                     <Button x:Name="SettingsButton" DockPanel.Dock="Right" Content="⚙" ToolTip="TaskSetter 설정 열기"
                             Padding="6,0" Height="22" FontSize="13" Focusable="False" Margin="8,0,0,0"
                             Click="OnOpenSettings" />
-                    <TextBlock DockPanel.Dock="Right" Text="ESC" Style="{StaticResource Fui.Hint}"
-                               VerticalAlignment="Center" />
                     <Rectangle Width="4" Height="14" Fill="{DynamicResource Fui.Neon}"
                                Effect="{DynamicResource Fui.Glow}" Margin="0,0,8,0" />
                     <TextBlock Text="MODE //" Foreground="{DynamicResource Fui.TextDim}" FontWeight="Bold"
                                Margin="0,0,6,0" VerticalAlignment="Center" />
-                    <TextBlock x:Name="ModeText" Foreground="{DynamicResource Fui.NeonText}"
-                               Effect="{DynamicResource Fui.GlowSoft}" VerticalAlignment="Center"
-                               TextTrimming="CharacterEllipsis" />
+                    <!-- 키보드 포커스는 슬롯에 둔다(숫자·방향키로 모드가 바뀌지 않도록) -->
+                    <ComboBox x:Name="ModeCombo" Focusable="False"
+                              VerticalAlignment="Center" ToolTip="눌러서 다른 모드 고르기"
+                              DropDownClosed="OnModeDropDownClosed" />
                 </DockPanel>
 
-                <views:QuickSlotPanel x:Name="SlotPanel" />
+                <!-- 모드를 바꾸면서 실행하지 못한 매크로가 있을 때만 -->
+                <TextBlock x:Name="NoticeText" DockPanel.Dock="Bottom" Foreground="{DynamicResource Fui.Warning}"
+                           TextTrimming="CharacterEllipsis" Margin="0,6,0,0" Visibility="Collapsed" />
+
+                <Grid>
+                    <views:QuickSlotPanel x:Name="SlotPanel" />
+
+                    <!-- 모드를 고르면 슬롯을 덮고, 전환할지 묻는다 -->
+                    <Border x:Name="ConfirmPanel" Visibility="Collapsed" Background="{DynamicResource Fui.BackgroundSolid}"
+                            BorderBrush="{DynamicResource Fui.NeonDim}" BorderThickness="1" Padding="10,6">
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock x:Name="ConfirmText" TextWrapping="Wrap" TextAlignment="Center" FontWeight="Bold" />
+                            <TextBlock x:Name="ConfirmDetailText" Style="{StaticResource Fui.Hint}" TextWrapping="Wrap"
+                                       TextAlignment="Center" Margin="0,4,0,0" />
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,10,0,0">
+                                <Button x:Name="ConfirmButton" Content="전환" ToolTip="Enter" Focusable="False"
+                                        Padding="14,3" Margin="0,0,8,0" Click="OnConfirmMode" />
+                                <Button x:Name="CancelButton" Content="취소" ToolTip="Esc" Focusable="False"
+                                        Padding="14,3" Click="OnCancelMode" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </Grid>
             </DockPanel>
 
             <Path Style="{StaticResource Fui.Corner}" Data="M0,10 L0,0 10,0"
