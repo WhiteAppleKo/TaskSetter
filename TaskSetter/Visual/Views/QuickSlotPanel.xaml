@@ -103,10 +103,12 @@
         <!-- 페이지 -->
         <StackPanel x:Name="PageBar" DockPanel.Dock="Bottom" Orientation="Horizontal"
                     HorizontalAlignment="Right" Margin="0,6,0,0">
-            <Button x:Name="PrevPageButton" Content="◀" Style="{StaticResource PageButton}" Click="OnPrevPage" />
+            <Button x:Name="PrevPageButton" Content="◀" Style="{StaticResource PageButton}" Click="OnPrevPage"
+                    AllowDrop="True" DragEnter="OnPageDragEnter" DragOver="OnPageDragOver" DragLeave="OnPageDragLeave" Drop="OnPageDrop" />
             <TextBlock x:Name="PageText" Foreground="{DynamicResource Fui.NeonText}" FontSize="11" FontWeight="Bold"
                        MinWidth="84" TextAlignment="Center" VerticalAlignment="Center" />
-            <Button x:Name="NextPageButton" Content="▶" Style="{StaticResource PageButton}" Click="OnNextPage" />
+            <Button x:Name="NextPageButton" Content="▶" Style="{StaticResource PageButton}" Click="OnNextPage"
+                    AllowDrop="True" DragEnter="OnPageDragEnter" DragOver="OnPageDragOver" DragLeave="OnPageDragLeave" Drop="OnPageDrop" />
         </StackPanel>
 
         <!-- 슬롯 영역: UniformGrid가 영역을 행·열 수로 나눠 칸 크기를 정한다 -->
@@ -115,6 +117,8 @@
                  ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                  HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
                  MouseDoubleClick="OnSlotDoubleClick" SelectionChanged="OnSelectionChanged"
+                 PreviewMouseLeftButtonDown="OnSlotMouseDown" PreviewMouseMove="OnSlotMouseMove"
+                 DragOver="OnSlotDragOver" DragLeave="OnSlotDragLeave" Drop="OnSlotDrop"
                  PreviewMouseWheel="OnSlotWheel" PreviewKeyDown="OnSlotPreviewKeyDown" KeyDown="OnSlotKeyDown">
             <ListBox.Template>
                 <ControlTemplate TargetType="ListBox">

@@ -3,7 +3,7 @@
 ; Non-commercial use only.
 
 #define MyAppName "TaskSetter"
-#define MyAppVersion "1.1.4"
+#define MyAppVersion "1.2.1"
 #define MyAppPublisher "Dost"
 #define MyAppURL "https://github.com/WhiteAppleKo/TaskSetter"
 #define MyAppExeName "TaskSetter.exe"
@@ -25,6 +25,7 @@ AppPublisherURL={#MyAppURL}
 AppSupportURL={#MyAppURL}
 AppUpdatesURL={#MyAppURL}
 DefaultDirName={autopf}\{#MyAppName}
+SetupIconFile=..\TaskSetter\Assets\TaskSetter.ico
 UninstallDisplayIcon={app}\{#MyAppExeName}
 ; "ArchitecturesAllowed=x64compatible" specifies that Setup cannot run on anything but x64 and Windows 11 on Arm.
 ArchitecturesAllowed=x64compatible
@@ -37,7 +38,7 @@ ChangesAssociations=yes
 DisableProgramGroupPage=yes
 ; Uncomment the following line to run in non administrative install mode (install for current user only).
 PrivilegesRequired=lowest
-OutputBaseFilename=TaskSetter-Setup-1.1.4
+OutputBaseFilename=TaskSetter-Setup-1.2.1
 SolidCompression=yes
 WizardStyle=modern dynamic
 

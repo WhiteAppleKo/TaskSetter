@@ -16,15 +16,16 @@ namespace TaskSetter.Data.Storage;
 /// Data\Storage\Layout\layout.json  슬롯 배치
 /// Data\Storage\Warning\warning.json 금지 프로그램 경고 주기
 /// Data\Storage\Category\categories.json 프로그램 분류(분류마다 프로그램 목록)
+/// Data\Storage\Slot\slots.json    저장된 슬롯 목록(다른 모드에서 골라 추가하는 슬롯)
 /// Data\Storage\App\app.json        앱 공통 설정(트레이로 숨기기). 바꾸면 바로 저장한다
 /// Data\Storage\Icon\{해시}.png     직접 삽입한 아이콘 이미지(줄인 것)
 /// </code>
 /// </summary>
 public class JsonAppDataStorage : IAppDataStorage
 {
-    private const string ModeFolder = "Mode", HotkeyFolder = "Hotkey", LayoutFolder = "Layout", IconFolder = "Icon", WarningFolder = "Warning", CategoryFolder = "Category", AppFolder = "App";
+    private const string ModeFolder = "Mode", HotkeyFolder = "Hotkey", LayoutFolder = "Layout", IconFolder = "Icon", WarningFolder = "Warning", CategoryFolder = "Category", SlotFolder = "Slot", AppFolder = "App";
     private const string ModeFileName = "modes.json", HotkeyFileName = "hotkey.json", LayoutFileName = "layout.json", WarningFileName = "warning.json",
-        CategoryFileName = "categories.json", AppFileName = "app.json";
+        CategoryFileName = "categories.json", SlotFileName = "slots.json", AppFileName = "app.json";
 
     private static readonly JsonSerializerOptions Options = new()
     {
@@ -69,8 +70,22 @@ public class JsonAppDataStorage : IAppDataStorage
         Layout = LoadLayout() ?? new QuickSlotLayoutData(),
         Warning = LoadWarning() ?? new WarningData(),
         Categories = LoadCategories() ?? new ProgramCategoryData(),
+        SavedSlots = LoadSavedSlots(),
         WindowSizes = new JsonWindowSizeStorage(PathOf("Window", "window.json")).Load() ?? new WindowSizeData(),
     };
+
+    public bool HasSavedSlots => File.Exists(PathOf(SlotFolder, SlotFileName));
+
+    private SavedSlotData LoadSavedSlots()
+    {
+        // 실행 대상이 없거나 겹치는 슬롯은 건너뛴다.
+        var data = new SavedSlotData();
+        data.Slots.AddRange((Read<SlotsFile>(PathOf(SlotFolder, SlotFileName))?.Slots ?? [])
+            .Where(s => !string.IsNullOrWhiteSpace(s.Link))
+            .DistinctBy(s => s.Link, StringComparer.OrdinalIgnoreCase)
+            .Select(ToSlot));
+        return data;
+    }
 
     private HotkeyData? LoadHotkey()
     {
@@ -211,6 +226,7 @@ public class JsonAppDataStorage : IAppDataStorage
             Write(PathOf(LayoutFolder, LayoutFileName), JsonSerializer.Serialize(files.Layout, Options));
             Write(PathOf(WarningFolder, WarningFileName), JsonSerializer.Serialize(files.Warning, Options));
             Write(PathOf(CategoryFolder, CategoryFileName), JsonSerializer.Serialize(files.Categories, Options));
+            Write(PathOf(SlotFolder, SlotFileName), JsonSerializer.Serialize(files.SavedSlots, Options));
             SaveIcons(data);
             return true;
         }
@@ -269,7 +285,8 @@ public class JsonAppDataStorage : IAppDataStorage
                + JsonSerializer.Serialize(files.Hotkey, Options)
                + JsonSerializer.Serialize(files.Layout, Options)
                + JsonSerializer.Serialize(files.Warning, Options)
-               + JsonSerializer.Serialize(files.Categories, Options);
+               + JsonSerializer.Serialize(files.Categories, Options)
+               + JsonSerializer.Serialize(files.SavedSlots, Options);
     }
 
     private static void Write(string path, string json)
@@ -316,9 +333,10 @@ public class JsonAppDataStorage : IAppDataStorage
     }
 
     private static IEnumerable<QuickSlotData> AllSlots(AppData data) =>
-        data.Modes.SelectMany(m => m.StartMacros.Concat(m.Slots));
+        data.Modes.SelectMany(m => m.StartMacros.Concat(m.Slots)).Concat(data.Settings.SavedSlots.Slots);
 
-    private static (ModesFile Modes, HotkeyFile Hotkey, LayoutFile Layout, WarningFile Warning, CategoryFile Categories)
+    private static (ModesFile Modes, HotkeyFile Hotkey, LayoutFile Layout, WarningFile Warning, CategoryFile Categories,
+        SlotsFile SavedSlots)
         ToFiles(AppData data)
     {
         var settings = data.Settings;
@@ -354,7 +372,8 @@ public class JsonAppDataStorage : IAppDataStorage
                 .Select(c => new CategoryEntry { Name = c.Name, Programs = ToEntries(c.Programs) })
                 .ToList(),
         };
-        return (modes, hotkey, layout, warning, categories);
+        var savedSlots = new SlotsFile { Slots = settings.SavedSlots.Slots.Select(ToEntry).ToList() };
+        return (modes, hotkey, layout, warning, categories, savedSlots);
     }
 
     private static SlotEntry ToEntry(QuickSlotData slot)
@@ -420,6 +439,12 @@ public class JsonAppDataStorage : IAppDataStorage
     {
         public string? Name { get; set; }
         public List<ProgramEntry>? Programs { get; set; }
+    }
+
+    private class SlotsFile
+    {
+        /// <summary>저장된 슬롯(등록한 순서).</summary>
+        public List<SlotEntry>? Slots { get; set; }
     }
 
     private class SlotEntry

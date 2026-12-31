@@ -32,4 +32,35 @@ public class QuickSlotData
         ShortcutLink = shortcutLink;
         Description = description;
     }
+
+    /// <summary>내용이 같은 새 슬롯을 만든다.</summary>
+    public QuickSlotData Copy()
+    {
+        var copy = new QuickSlotData("", "");
+        copy.CopyFrom(this);
+        return copy;
+    }
+
+    /// <summary>다른 슬롯의 내용(이름·설명·실행 대상·관리자 권한·아이콘)을 이 슬롯에 복사한다.</summary>
+    public void CopyFrom(QuickSlotData from)
+    {
+        Name = from.Name;
+        Description = from.Description;
+        ShortcutLink = from.ShortcutLink;
+        RunAsAdmin = from.RunAsAdmin;
+        WhenRunning = from.WhenRunning;
+
+        switch (from.Icon.Source)
+        {
+            case E_IconSource.FilePath:
+                Icon.SetPath(from.Icon.Path);
+                break;
+            case E_IconSource.Embedded when from.Icon.Bytes != null:
+                Icon.SetBytes(from.Icon.Bytes);
+                break;
+            default:
+                Icon.Clear();
+                break;
+        }
+    }
 }

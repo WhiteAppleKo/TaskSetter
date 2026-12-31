@@ -24,6 +24,9 @@ public class AppSettingData
     /// <summary>프로그램 분류.</summary>
     public ProgramCategoryData Categories { get; init; } = new();
 
+    /// <summary>저장된 슬롯 목록. 모드에 슬롯을 추가할 때 고른다.</summary>
+    public SavedSlotData SavedSlots { get; init; } = new();
+
     /// <summary>창의 마지막 크기.</summary>
     public WindowSizeData WindowSizes { get; init; } = new();
 

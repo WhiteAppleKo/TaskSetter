@@ -1,6 +1,6 @@
 # TaskSetter 데이터 정의
 
-Dec 9, 2026 · 갱신 Dec 23, 2026 · @KWT
+Dec 9, 2026 · 갱신 Dec 31, 2026 · @KWT
 
 ## 개요
 
@@ -10,7 +10,7 @@ Dec 9, 2026 · 갱신 Dec 23, 2026 · @KWT
 
 | 문서 | 내용 |
 | --- | --- |
-| [01. Quick UI 데이터](./01.%20Quick%20UI%20데이터.md) | 슬롯, 아이콘, 단축키, 배치 |
+| [01. Quick UI 데이터](./01.%20Quick%20UI%20데이터.md) | 슬롯, 저장된 슬롯, 아이콘, 단축키, 배치 |
 | [02. 모드 데이터](./02.%20모드%20데이터.md) | 모드, 종료·금지 프로그램, 경고 주기 |
 | [03. 프로그램 분류 데이터](./03.%20프로그램%20분류%20데이터.md) | 프로그램 선택 창의 분류 |
 | [04. 테마 데이터](./04.%20테마%20데이터.md) | 테마 색과 자동 계산되는 색 |
@@ -24,6 +24,7 @@ Dec 9, 2026 · 갱신 Dec 23, 2026 · @KWT
 | --- | --- | --- | --- |
 | [`AppSettingData`](./07.%20앱%20설정%20데이터.md#appsettingdata) | 클래스 | 앱 전체 설정 (트레이로 숨기기 + 용도별 설정 데이터) | `AppSettingData.cs` |
 | [`QuickSlotData`](./01.%20Quick%20UI%20데이터.md#quickslotdata) | 클래스 | Quick UI 슬롯 하나 = 매크로 1개 (바로가기) | `QuickSlotData.cs` |
+| [`SavedSlotData`](./01.%20Quick%20UI%20데이터.md#savedslotdata) | 클래스 | 저장된 슬롯 목록 (다른 모드에서 골라 추가) | `SavedSlotData.cs` |
 | [`Icon`](./01.%20Quick%20UI%20데이터.md#icon) | 클래스 | 아이콘 하나 (파일 경로 또는 이미지 직접 삽입) | `Icon.cs` |
 | [`ModeData`](./02.%20모드%20데이터.md#modedata) | 클래스 | 모드 하나 (실행 매크로 + 슬롯 목록 + 종료·금지 프로그램) | `ModeData.cs` |
 | [`ProgramData`](./02.%20모드%20데이터.md#programdata) | 클래스 | 프로그램 하나 (모드의 종료 프로그램·금지 프로그램에 같이 쓴다) | `ProgramData.cs` |
@@ -57,6 +58,8 @@ AppSettingData (앱 전체 1개, 모든 모드 공통)
  ├─ Categories  : ProgramCategoryData
  │                 └─ Categories : List<CategoryData>
  │                                   └─ Programs : List<ProgramData>
+ ├─ SavedSlots  : SavedSlotData
+ │                 └─ Slots : List<QuickSlotData>
  ├─ WindowSizes : WindowSizeData
  └─ Theme       : ThemeData (지금 쓰는 테마)
 ```
@@ -77,6 +80,7 @@ AppSettingData (앱 전체 1개, 모든 모드 공통)
 | `E_ProgramCategoryData` | `ProgramCategoryData` |
 | `E_WindowSizeData` | `WindowSizeData` |
 | `E_AppSettingData` | `AppSettingData` |
+| `E_SavedSlotData` | `SavedSlotData` |
 
 ## 아직 정하지 않은 것
 

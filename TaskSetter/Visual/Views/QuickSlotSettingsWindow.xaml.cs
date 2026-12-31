@@ -25,12 +25,13 @@ namespace TaskSetter.Visual.Views;
 /// <item>슬롯 배치(QuickSlotLayoutData): 리스트/격자와 한 화면 칸 수. 모든 모드에 공통.</item>
 /// <item>금지 프로그램 경고(WarningData): 다시 알림 주기. 감시는 IBlockedProgramWatcher가 한다.</item>
 /// <item>프로그램 분류(ProgramCategoryData): 프로그램 선택 창에서 만들고 붙이며, 저장 버튼으로 함께 저장한다.</item>
+/// <item>저장된 슬롯(SavedSlotData): 등록하거나 고친 슬롯이 자동으로 남고, "+ 저장된 슬롯"으로 다른 모드에 추가한다.</item>
 /// <item>닫기 버튼(AppSettingData.HideToTray): X를 누르면 트레이로 숨길지, 종료할지 물을지. 바꾸면 바로 저장한다.</item>
 /// <item>테마 색상(ThemeData): 저장된 테마를 드롭다운으로 고르고, 편집하기·새로 추가하기는 테마 컬러 창에서 한다.</item>
 /// </list>
 /// 버튼 등 유저 조작은 모두 인터페이스(IQuickSlotEditor, IModeSwitcher, IModeEditor, IMacroRunner,
-/// ILayoutSettings, IGlobalHotkey, IQuickUIPopup, IThemeSettings, IProgramCategories, IAppSettings, IInstallFolder, IUpdateChecker)의 public 메서드로만 처리한다.
-/// 모드·단축키·배치·분류는 시작할 때 Data\Storage에서 읽고, 저장 버튼(ISettingsSaver)을 눌러야 저장된다.
+/// ILayoutSettings, IGlobalHotkey, IQuickUIPopup, IThemeSettings, IProgramCategories, ISavedSlots, IAppSettings, IInstallFolder, IUpdateChecker)의 public 메서드로만 처리한다.
+/// 모드·단축키·배치·분류·저장된 슬롯은 시작할 때 Data\Storage에서 읽고, 저장 버튼(ISettingsSaver)을 눌러야 저장된다.
 /// 테마는 IThemeSettings가 따로 저장한다.
 /// </summary>
 public partial class QuickSlotSettingsWindow : Window, ISettingsOpener
@@ -40,6 +41,7 @@ public partial class QuickSlotSettingsWindow : Window, ISettingsOpener
 
     private readonly IThemeSettings _theme;
     private readonly IProgramCategories _categories;
+    private readonly ISavedSlots _savedSlots;
     private readonly IQuickSlotEditor _slotEditor;
     private readonly IMacroRunner _runner;
     private readonly IModeEditor _modeEditor;
@@ -101,6 +103,12 @@ public partial class QuickSlotSettingsWindow : Window, ISettingsOpener
         _globalHotkey = new GlobalHotkey(settings.Hotkey);
         _blockedWatcher = new BlockedProgramWatcher(_switcher, settings.Warning, _blockedFinder);
         _categories = new ProgramCategories(settings.Categories);
+        _savedSlots = new SavedSlots(settings.SavedSlots);
+        // 아직 저장한 목록이 없으면 이미 모드에 등록된 슬롯으로 채운다. 저장할 변경으로 치지 않도록 _saver보다 먼저 한다.
+        if (!storage.HasSavedSlots)
+            _switcher.Modes.SelectMany(m => m.Slots)
+                .DistinctBy(s => s.ShortcutLink, StringComparer.OrdinalIgnoreCase) // 겹치면 앞의 것을 남긴다
+                .ToList().ForEach(_savedSlots.Remember);
         _saver = new SettingsSaver(storage, _switcher, settings);
 
         // 프로그램 선택 창은 분류로 목록을 거른다.
@@ -112,6 +120,8 @@ public partial class QuickSlotSettingsWindow : Window, ISettingsOpener
 
         SlotPanel.SelectionChanged += UpdateButtons;
         SlotPanel.RowActivated += OnRowActivated;
+        SlotPanel.CanReorder = true;
+        SlotPanel.SlotDropped += OnSlotDropped;
         _modeChanger.Changed += OnModeChanged;
         _globalHotkey.Pressed += _popup.Toggle;
         Closing += OnClosing;
@@ -744,8 +754,24 @@ public partial class QuickSlotSettingsWindow : Window, ISettingsOpener
             return;
 
         _modeEditor.AddSlot(_viewMode, slot);
+        _savedSlots.Remember(slot);
         RefreshSlots(slot);
         StatusText.Text = $"'{_viewMode.Name}' 모드에 '{slot.Name}' 슬롯을 추가했습니다.";
+    }
+
+    /// <summary>저장된 슬롯 목록에서 골라 보고 있는 모드에 추가한다.</summary>
+    private void OnAddSaved(object sender, RoutedEventArgs e)
+    {
+        var picked = SavedSlotPickerWindow.ShowFor(this, _savedSlots, _viewMode);
+        if (picked.Count == 0)
+            return;
+
+        var before = _viewMode.Slots.Count;
+        var slots = _modeEditor.AddSavedSlots(_viewMode, picked);
+        var added = _viewMode.Slots.Count - before;
+        RefreshSlots(slots[^1]);
+        StatusText.Text = $"'{_viewMode.Name}' 모드에 저장된 슬롯 {added}개를 추가했습니다."
+                          + (added < picked.Count ? $" 이미 있는 {picked.Count - added}개는 건너뛰었습니다." : "");
     }
 
     private void OnEdit(object sender, RoutedEventArgs e)
@@ -757,6 +783,7 @@ public partial class QuickSlotSettingsWindow : Window, ISettingsOpener
         if (slot == null)
             return;
 
+        _savedSlots.Remember(slot);
         RefreshSlots(slot);
         StatusText.Text = $"'{slot.Name}' 슬롯을 수정했습니다.";
     }
@@ -774,6 +801,18 @@ public partial class QuickSlotSettingsWindow : Window, ISettingsOpener
     {
         if (SlotPanel.SelectedSlot is { } selected)
             Run(selected);
+    }
+
+    /// <summary>슬롯을 끌어 놓은 칸의 슬롯과 자리를 바꾼다. 빈 칸에 놓으면 맨 뒤로 옮긴다.</summary>
+    private void OnSlotDropped(QuickSlotData slot, QuickSlotData? target)
+    {
+        if (!_modeEditor.SwapSlot(_viewMode, slot, target))
+            return;
+
+        RefreshSlots(slot);
+        StatusText.Text = target != null
+            ? $"'{slot.Name}'과(와) '{target.Name}'의 자리를 바꿨습니다."
+            : $"'{slot.Name}' 슬롯을 맨 뒤로 옮겼습니다.";
     }
 
     /// <summary>칸을 더블클릭하면 실행하고, 빈 칸이면 새 슬롯을 만든다.</summary>

@@ -38,8 +38,7 @@ public class QuickSlotEditor : IQuickSlotEditor
     public void BeginEdit(QuickSlotData slot)
     {
         _original = slot;
-        Draft = new QuickSlotData("", "");
-        CopyInto(slot, Draft);
+        Draft = slot.Copy();
         NotifyChanged();
     }
 
@@ -186,7 +185,7 @@ public class QuickSlotEditor : IQuickSlotEditor
         QuickSlotData result;
         if (_original != null)
         {
-            CopyInto(draft, _original);
+            _original.CopyFrom(draft);
             result = _original;
         }
         else
@@ -227,28 +226,5 @@ public class QuickSlotEditor : IQuickSlotEditor
     {
         if (string.IsNullOrWhiteSpace(slot.Name))
             slot.Name = name;
-    }
-
-    /// <summary>슬롯 내용(이름·설명·실행 대상·관리자 권한·아이콘)을 from에서 to로 복사한다.</summary>
-    private static void CopyInto(QuickSlotData from, QuickSlotData to)
-    {
-        to.Name = from.Name;
-        to.Description = from.Description;
-        to.ShortcutLink = from.ShortcutLink;
-        to.RunAsAdmin = from.RunAsAdmin;
-        to.WhenRunning = from.WhenRunning;
-
-        switch (from.Icon.Source)
-        {
-            case E_IconSource.FilePath:
-                to.Icon.SetPath(from.Icon.Path);
-                break;
-            case E_IconSource.Embedded when from.Icon.Bytes != null:
-                to.Icon.SetBytes(from.Icon.Bytes);
-                break;
-            default:
-                to.Icon.Clear();
-                break;
-        }
     }
 }

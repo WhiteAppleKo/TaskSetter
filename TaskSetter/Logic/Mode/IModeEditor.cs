@@ -15,9 +15,18 @@ public interface IModeEditor
     /// <summary>슬롯을 모드의 슬롯 목록 끝에 추가한다.</summary>
     void AddSlot(ModeData mode, QuickSlotData slot);
 
+    /// <summary>저장된 슬롯의 사본을 모드의 슬롯 목록 끝에 추가한다. 실행 대상이 같은 슬롯이 이미 있으면 추가하지 않는다.</summary>
+    /// <returns>고른 슬롯에 해당하는 모드의 슬롯(이미 있던 것 포함).</returns>
+    IReadOnlyList<QuickSlotData> AddSavedSlots(ModeData mode, IEnumerable<QuickSlotData> savedSlots);
+
     /// <summary>슬롯을 모드의 슬롯 목록에서 지운다.</summary>
     /// <returns>지웠으면 true.</returns>
     bool RemoveSlot(ModeData mode, QuickSlotData slot);
+
+    /// <summary>슬롯을 다른 슬롯과 자리를 바꾼다. 나머지 슬롯의 자리는 그대로다.</summary>
+    /// <param name="target">자리를 바꿀 슬롯. null(빈 칸)이면 목록 맨 뒤로 옮긴다(슬롯 사이에 빈 칸은 둘 수 없다).</param>
+    /// <returns>자리가 바뀌었으면 true.</returns>
+    bool SwapSlot(ModeData mode, QuickSlotData slot, QuickSlotData? target);
 
     /// <summary>모드 시작 시 실행할 매크로를 실행 매크로 목록 끝에 추가한다.</summary>
     void AddStartMacro(ModeData mode, QuickSlotData macro);

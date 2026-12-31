@@ -3,11 +3,13 @@
     <PropertyGroup>
         <OutputType>WinExe</OutputType>
         <!-- 새 버전을 낼 때 여기만 올린다. 설치 파일 이름과 업데이트 확인이 이 값을 쓴다. 릴리스 태그는 v1.0.0 형식. -->
-        <Version>1.1.4</Version>
+        <Version>1.2.1</Version>
         <TargetFramework>net10.0-windows</TargetFramework>
         <Nullable>enable</Nullable>
         <ImplicitUsings>enable</ImplicitUsings>
         <UseWPF>true</UseWPF>
+        <!-- exe·바로가기·작업 표시줄 아이콘. 설치 파일(installer\TaskSetter.iss)도 같은 파일을 쓴다. -->
+        <ApplicationIcon>Assets\TaskSetter.ico</ApplicationIcon>
         <!-- 트레이(알림 영역) 아이콘(NotifyIcon)에만 쓴다. -->
         <UseWindowsForms>true</UseWindowsForms>
     </PropertyGroup>

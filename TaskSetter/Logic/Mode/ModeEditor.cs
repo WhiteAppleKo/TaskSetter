@@ -69,7 +69,30 @@ public class ModeEditor : IModeEditor
 
     public void AddSlot(ModeData mode, QuickSlotData slot) => mode.Slots.Add(slot);
 
+    public IReadOnlyList<QuickSlotData> AddSavedSlots(ModeData mode, IEnumerable<QuickSlotData> savedSlots) =>
+        AddNew(mode.Slots, savedSlots.Select(s => s.Copy()), s => s.ShortcutLink);
+
     public bool RemoveSlot(ModeData mode, QuickSlotData slot) => mode.Slots.Remove(slot);
+
+    public bool SwapSlot(ModeData mode, QuickSlotData slot, QuickSlotData? target)
+    {
+        var slots = mode.Slots;
+        var from = slots.IndexOf(slot);
+        var to = target == null ? slots.Count - 1 : slots.IndexOf(target);
+        if (from < 0 || to < 0 || from == to)
+            return false;
+
+        if (target == null)
+        {
+            slots.RemoveAt(from);
+            slots.Add(slot);
+        }
+        else
+        {
+            (slots[from], slots[to]) = (slots[to], slots[from]);
+        }
+        return true;
+    }
 
     public void AddStartMacro(ModeData mode, QuickSlotData macro) => mode.StartMacros.Add(macro);
 

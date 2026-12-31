@@ -58,6 +58,8 @@
                           Content="⚙ 설정" IsChecked="True" />
             <StackPanel Orientation="Horizontal">
                 <Button x:Name="AddButton" Content="+ 새 슬롯" Click="OnAdd" Margin="0,0,6,0" />
+                <Button x:Name="AddSavedButton" Content="+ 저장된 슬롯" Click="OnAddSaved" Margin="0,0,6,0"
+                        ToolTip="한 번 등록했던 슬롯에서 골라 추가합니다(여러 개 가능)" />
                 <Button x:Name="EditButton" Content="편집" Click="OnEdit" Margin="0,0,6,0" />
                 <Button x:Name="DeleteButton" Content="삭제" Click="OnDelete" Margin="0,0,6,0" />
                 <Button x:Name="RunButton" Content="▶ 실행" Click="OnRun" />

@@ -1,6 +1,4 @@
 using System.Drawing;
-using System.Drawing.Drawing2D;
-using System.Drawing.Text;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
 using MediaColor = System.Windows.Media.Color;
@@ -81,23 +79,24 @@ public sealed class TrayIcon : IDisposable
         _image?.Dispose();
     }
 
-    /// <summary>어두운 바탕에 네온 테두리와 "T"를 그린 32×32 아이콘.</summary>
+    /// <summary>
+    /// 앱 아이콘(Assets\TaskSetter.ico)과 같은 모양의 32×32 아이콘: 어두운 바탕의 3×3 칸 중 "T" 모양 칸만 켠다.
+    /// 16×16으로 줄어도 칸이 픽셀에 맞도록 모든 좌표를 짝수로 둔다.
+    /// </summary>
     private static Icon Draw(Color neon)
     {
+        const int start = 2, cell = 8, step = 10;
         using var bitmap = new Bitmap(32, 32);
         using (var g = Graphics.FromImage(bitmap))
         {
-            g.SmoothingMode = SmoothingMode.AntiAlias;
-            g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
             g.Clear(Color.Transparent);
             using var background = new SolidBrush(Color.FromArgb(255, 3, 8, 10));
-            g.FillRectangle(background, 1, 1, 30, 30);
-            using var border = new Pen(neon, 2);
-            g.DrawRectangle(border, 2, 2, 27, 27);
-            using var font = new Font("Consolas", 19, System.Drawing.FontStyle.Bold, GraphicsUnit.Pixel);
-            using var text = new SolidBrush(neon);
-            using var format = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
-            g.DrawString("T", font, text, new RectangleF(0, 1, 32, 32), format);
+            g.FillRectangle(background, 0, 0, 32, 32);
+            using var on = new SolidBrush(neon);
+            using var off = new SolidBrush(Color.FromArgb(70, neon));
+            for (var row = 0; row < 3; row++)
+            for (var column = 0; column < 3; column++)
+                g.FillRectangle(row == 0 || column == 1 ? on : off, start + column * step, start + row * step, cell, cell);
         }
 
         var handle = bitmap.GetHicon();

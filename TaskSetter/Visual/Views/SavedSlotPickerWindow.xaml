@@ -1,0 +1,76 @@
+<Window x:Class="TaskSetter.Visual.Views.SavedSlotPickerWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="저장된 슬롯"
+        Width="480" Height="580"
+        MinWidth="380" MinHeight="380"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False"
+        Style="{StaticResource FuiWindow}">
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Padding" Value="10,4" />
+            <Setter Property="MinWidth" Value="60" />
+        </Style>
+    </Window.Resources>
+
+    <DockPanel Margin="12">
+        <!-- 검색 -->
+        <TextBlock DockPanel.Dock="Top" Text="검색" Style="{StaticResource Fui.Label}" />
+        <TextBox DockPanel.Dock="Top" x:Name="SearchBox" Padding="4,3" Margin="0,0,0,8" TextChanged="OnSearchChanged" />
+
+        <TextBlock DockPanel.Dock="Top" Style="{StaticResource Fui.Hint}" TextWrapping="Wrap" Margin="0,0,0,6"
+                   Text="여러 개를 체크할 수 있고, Shift+클릭으로 한 번에 이어서 고릅니다. 추가한 뒤에는 모드마다 따로 고칠 수 있습니다." />
+
+        <!-- 한 번에 체크 / 해제 / 목록에서 삭제 -->
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+            <Button DockPanel.Dock="Right" x:Name="DeleteButton" Content="목록에서 삭제" Click="OnDelete"
+                    ToolTip="체크한 슬롯을 이 목록에서만 지웁니다. 모드에 등록된 슬롯은 그대로입니다" />
+            <StackPanel Orientation="Horizontal">
+                <Button x:Name="CheckAllButton" Content="모두 선택" Margin="0,0,6,0" Click="OnCheckAll"
+                        ToolTip="지금 목록에 보이는 슬롯을 모두 체크합니다" />
+                <Button x:Name="ClearButton" Content="모두 해제" Click="OnClearChecks"
+                        ToolTip="검색으로 가려진 것까지 체크를 모두 풉니다" />
+            </StackPanel>
+        </DockPanel>
+
+        <!-- 추가 / 취소 -->
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+            <TextBlock x:Name="CountText" Foreground="{DynamicResource Fui.TextDim}" VerticalAlignment="Center" />
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button x:Name="SelectButton" Content="추가" IsDefault="True" Margin="0,0,6,0" Click="OnSelect" />
+                <Button Content="취소" IsCancel="True" />
+            </StackPanel>
+        </DockPanel>
+
+        <!-- 슬롯 목록 -->
+        <ListBox x:Name="SlotList" HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                 VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling">
+            <ListBox.ItemTemplate>
+                <DataTemplate>
+                    <DockPanel Margin="2,3">
+                        <Border DockPanel.Dock="Left" Width="16" Height="16" Margin="2,0,10,0" VerticalAlignment="Center"
+                                BorderThickness="1" BorderBrush="{DynamicResource Fui.NeonDim}">
+                            <Border Background="{DynamicResource Fui.Neon}" Margin="2"
+                                    Visibility="{Binding IsChecked, Converter={StaticResource BoolToVisibility}}" />
+                        </Border>
+                        <Image DockPanel.Dock="Left" Source="{Binding Icon}" Width="32" Height="32"
+                               Stretch="Uniform" Margin="0,0,10,0" />
+                        <Border DockPanel.Dock="Right" VerticalAlignment="Center" Margin="8,0,2,0" Padding="6,1"
+                                BorderThickness="1" BorderBrush="{DynamicResource Fui.NeonDim}"
+                                Visibility="{Binding InMode, Converter={StaticResource BoolToVisibility}}">
+                            <TextBlock Text="등록됨" FontSize="11" Foreground="{DynamicResource Fui.NeonSoft}"
+                                       ToolTip="이 모드에 이미 있는 슬롯입니다. 골라도 다시 추가하지 않습니다" />
+                        </Border>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{Binding Link}" Foreground="{DynamicResource Fui.TextDim}" FontSize="11"
+                                       TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </DockPanel>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+    </DockPanel>
+</Window>
